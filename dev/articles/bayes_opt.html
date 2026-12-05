@@ -270,25 +270,25 @@ optimization using <code><a href="../reference/design.html">design()</a></code> 
 <span><span class="co">## </span></span>
 <span><span class="co">## Iteration 8:</span></span>
 <span><span class="co">##  - Locating ... done</span></span>
-<span><span class="co">##  * Next design point: 0.294140 0.137627</span></span>
+<span><span class="co">##  * Next design point: 0.294139 0.137627</span></span>
 <span><span class="co">##  - Updating and re-fitting ... done</span></span>
 <span><span class="co">##  - Transiting to a GP emulator ... done</span></span>
 <span><span class="co">##  - Validating ... done</span></span>
-<span><span class="co">##  * Metric: -184.184830</span></span>
+<span><span class="co">##  * Metric: -184.182926</span></span>
 <span><span class="co">## </span></span>
 <span><span class="co">## ...</span></span>
 <span><span class="co">## </span></span>
 <span><span class="co">## Iteration 100:</span></span>
 <span><span class="co">##  - Locating ... done</span></span>
-<span><span class="co">##  * Next design point: 0.000000 0.766103</span></span>
+<span><span class="co">##  * Next design point: 0.905504 0.920334</span></span>
 <span><span class="co">##  - Updating and re-fitting ... done</span></span>
 <span><span class="co">##  - Validating ... done</span></span>
-<span><span class="co">##  * Metric: -186.730481</span></span></code></pre>
+<span><span class="co">##  * Metric: -186.729504</span></span></code></pre>
 <p>During the Bayesian optimization, our dynamic pruning mechanism
 transitioned the DGP emulator to a GP emulator at iteration 8, leading
 to faster optimizations in the remaining iterations while maintaining
 the emulator’s quality. After 100 iterations, we identified a minimum of
-the Shubert function with a value of -186.7305, which is very close to
+the Shubert function with a value of -186.7295, which is very close to
 the global minimum of -186.7309. We can inspect the progress of the
 minima search conducted by <code><a href="../reference/design.html">design()</a></code> by applying
 <code><a href="../reference/draw.html">draw()</a></code> to <code>m</code>:</p>
@@ -310,8 +310,8 @@ minima search conducted by <code><a href="../reference/design.html">design()</a>
 <p><img src="images/bo_tracker.png" style="width:100.0%"></p>
 <p>The figure above shows that Bayesian optimization using our (D)GP
 emulator quickly identifies a low value of the Shubert function within 7
-iterations. Notably, the lowest value, -186.7305, was achieved by
-<code><a href="../reference/design.html">design()</a></code> after 76 iterations.</p>
+iterations. Notably, the lowest value, -186.7295, was achieved by
+<code><a href="../reference/design.html">design()</a></code> after 90 iterations.</p>
 <p>We can also inspect the locations identified during the process by
 applying <code><a href="../reference/draw.html">draw()</a></code> to <code>m</code> with
 <code>type = 'design'</code>:</p>

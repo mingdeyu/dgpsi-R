@@ -188,12 +188,12 @@ m <- design(m, N = 5, limits = lim, f = f, x_test = validate_x, y_test = validat
     ##  *  RMSE: 0.342238, RMSE: 0.155150, RMSE: 0.008662
     ## Iteration 1:
     ##  - Locating ... done
-    ##  * Next design point (Emulator1): 0.218835
-    ##  * Next design point (Emulator2): 0.218835
+    ##  * Next design point (Emulator1): 0.218705
+    ##  * Next design point (Emulator2): 0.218705
     ##  * Next design point (Emulator3): None (target reached)
     ##  - Updating and re-fitting ... done
     ##  - Validating ... done
-    ##  *  RMSE: 0.317310, RMSE: 0.156914, RMSE: 0.008662
+    ##  *  RMSE: 0.317160, RMSE: 0.156913, RMSE: 0.008662
     ##  
     ##  ...
     ##  
@@ -204,7 +204,7 @@ m <- design(m, N = 5, limits = lim, f = f, x_test = validate_x, y_test = validat
     ##  * Next design point (Emulator3): None (target reached)
     ##  - Updating and re-fitting ... done
     ##  - Validating ... done
-    ##  *  RMSE: 0.246759, RMSE: 0.262972, RMSE: 0.008662
+    ##  *  RMSE: 0.246759, RMSE: 0.262971, RMSE: 0.008662
     ## Targets not reached for all emulators at the end of the sequential design.
 
 It can be seen that, at the first step, the DGP emulator for the third
@@ -227,45 +227,45 @@ m <- design(m, N = 20, limits = lim, f = f, x_test = validate_x, y_test = valida
 ```
 
     ## Initializing ... done
-    ##  *  RMSE: 0.246759, RMSE: 0.262972, RMSE: 0.008662
+    ##  *  RMSE: 0.246759, RMSE: 0.262971, RMSE: 0.008662
     ## Iteration 1:
     ##  - Locating ... done
     ##  * Next design point (Emulator1): 0.462069
-    ##  * Next design point (Emulator2): 0.810189
+    ##  * Next design point (Emulator2): 0.819591
     ##  * Next design point (Emulator3): None (target reached)
     ##  - Updating and re-fitting ... done
     ##  - Validating ... done
-    ##  *  RMSE: 0.244006, RMSE: 0.102343, RMSE: 0.008662
+    ##  *  RMSE: 0.244006, RMSE: 0.134742, RMSE: 0.008662
     ##
     ##  ...
     ##
     ## Iteration 6:
     ##  - Locating ... done
-    ##  * Next design point (Emulator1): 0.251046
-    ##  * Next design point (Emulator2): 0.919186
+    ##  * Next design point (Emulator1): 0.184079
+    ##  * Next design point (Emulator2): 0.547726
     ##  * Next design point (Emulator3): None (target reached)
     ##  - Updating and re-fitting ... done
     ##  - Validating ... done
-    ##  *  RMSE: 0.116134, RMSE: 0.006969, RMSE: 0.008662
+    ##  *  RMSE: 0.112474, RMSE: 0.003734, RMSE: 0.008662
     ## Iteration 7:
     ##  - Locating ... done
-    ##  * Next design point (Emulator1): 0.064208
+    ##  * Next design point (Emulator1): 0.319439
     ##  * Next design point (Emulator2): None (target reached)
     ##  * Next design point (Emulator3): None (target reached)
     ##  - Updating and re-fitting ... done
     ##  - Validating ... done
-    ##  *  RMSE: 0.116917, RMSE: 0.006969, RMSE: 0.008662
+    ##  *  RMSE: 0.109152, RMSE: 0.003734, RMSE: 0.008662
     ##  
     ##  ...
     ## 
     ## Iteration 17:
     ##  - Locating ... done
-    ##  * Next design point (Emulator1): 0.010838
+    ##  * Next design point (Emulator1): 0.906183
     ##  * Next design point (Emulator2): None (target reached)
     ##  * Next design point (Emulator3): None (target reached)
     ##  - Updating and re-fitting ... done
     ##  - Validating ... done
-    ##  *  RMSE: 0.006999, RMSE: 0.006969, RMSE: 0.008662
+    ##  *  RMSE: 0.004587, RMSE: 0.003734, RMSE: 0.008662
     ## Target reached! Sequential design stopped at step 17.
 
 The first and the second emulators reached the target after iteration 17

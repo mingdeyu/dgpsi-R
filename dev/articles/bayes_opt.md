@@ -222,26 +222,26 @@ m <- design(m, N = 100, limits = lim, f = shubert, method = ei, eval = opt_monit
     ## 
     ## Iteration 8:
     ##  - Locating ... done
-    ##  * Next design point: 0.294140 0.137627
+    ##  * Next design point: 0.294139 0.137627
     ##  - Updating and re-fitting ... done
     ##  - Transiting to a GP emulator ... done
     ##  - Validating ... done
-    ##  * Metric: -184.184830
+    ##  * Metric: -184.182926
     ## 
     ## ...
     ## 
     ## Iteration 100:
     ##  - Locating ... done
-    ##  * Next design point: 0.000000 0.766103
+    ##  * Next design point: 0.905504 0.920334
     ##  - Updating and re-fitting ... done
     ##  - Validating ... done
-    ##  * Metric: -186.730481
+    ##  * Metric: -186.729504
 
 During the Bayesian optimization, our dynamic pruning mechanism
 transitioned the DGP emulator to a GP emulator at iteration 8, leading
 to faster optimizations in the remaining iterations while maintaining
 the emulator’s quality. After 100 iterations, we identified a minimum of
-the Shubert function with a value of -186.7305, which is very close to
+the Shubert function with a value of -186.7295, which is very close to
 the global minimum of -186.7309. We can inspect the progress of the
 minima search conducted by
 [`design()`](http://mingdeyu.github.io/dgpsi-R/dev/reference/design.md)
@@ -271,9 +271,9 @@ draw(m) +
 
 The figure above shows that Bayesian optimization using our (D)GP
 emulator quickly identifies a low value of the Shubert function within 7
-iterations. Notably, the lowest value, -186.7305, was achieved by
+iterations. Notably, the lowest value, -186.7295, was achieved by
 [`design()`](http://mingdeyu.github.io/dgpsi-R/dev/reference/design.md)
-after 76 iterations.
+after 90 iterations.
 
 We can also inspect the locations identified during the process by
 applying

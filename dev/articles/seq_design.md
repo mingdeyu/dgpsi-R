@@ -139,21 +139,21 @@ m <- design(m, N = 20, limits = lim, f = f, x_test = validate_x, y_test = valida
     ## 
     ## Iteration 13:
     ##  - Locating ... done
-    ##  * Next design point: 0.000899 0.079712
+    ##  * Next design point: 0.990154 0.370101
     ##  - Updating and re-fitting ... done
     ##  - Pruning 1 node(s) in layer 1 ... done
     ##  - Re-fitting ... done
     ##  - Validating ... done
-    ##  * RMSE: 0.059921
+    ##  * RMSE: 0.053735
     ## 
     ## ...
     ## 
     ## Iteration 20:
     ##  - Locating ... done
-    ##  * Next design point: 0.188835 0.000000
+    ##  * Next design point: 0.060938 0.278514
     ##  - Updating and re-fitting ... done
     ##  - Validating ... done
-    ##  * RMSE: 0.038084
+    ##  * RMSE: 0.033019
 
 After the first wave we see that 1 GP node is removed from the first
 layer by automatic pruning of the DGP which leaves only one node in both
@@ -169,22 +169,22 @@ m <- design(m, N = 10, limits = lim, f = f, x_test = validate_x, y_test = valida
 ```
 
     ## Initializing ... done
-    ##  * RMSE: 0.038084
+    ##  * RMSE: 0.033019
     ## Iteration 1:
     ##  - Locating ... done
-    ##  * Next design point: 0.282856 1.000000
+    ##  * Next design point: 0.185206 0.000000
     ##  - Updating and re-fitting ... done
     ##  - Validating ... done
-    ##  * RMSE: 0.020514
+    ##  * RMSE: 0.015040
     ##   
     ##  ...
     ##  
     ## Iteration 10:
     ##  - Locating ... done
-    ##  * Next design point: 0.077334 0.159270
+    ##  * Next design point: 0.825805 0.326751
     ##  - Updating and re-fitting ... done
     ##  - Validating ... done
-    ##  * RMSE: 0.010800
+    ##  * RMSE: 0.016298
 
 Finally, we resume the second wave with 10 additional iterations:
 
@@ -196,19 +196,19 @@ m <- design(m, N = 10, limits = lim, f = f, x_test = validate_x, y_test = valida
 
     ## Iteration 11:
     ##  - Locating ... done
-    ##  * Next design point: 0.527942 0.216465
+    ##  * Next design point: 0.000000 0.271851
     ##  - Updating and re-fitting ... done
     ##  - Validating ... done
-    ##  * RMSE: 0.016575
+    ##  * RMSE: 0.006388
     ##  
     ##  ...
     ##  
     ## Iteration 20:
     ##  - Locating ... done
-    ##  * Next design point: 0.646864 0.015680
+    ##  * Next design point: 0.094857 0.189530
     ##  - Updating and re-fitting ... done
     ##  - Validating ... done
-    ##  * RMSE: 0.004725
+    ##  * RMSE: 0.004390
 
 Resuming rather than adding an additional wave can be a useful feature,
 particularly for plotting using
