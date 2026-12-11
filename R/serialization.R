@@ -282,6 +282,11 @@ deserialize <- function(object) {
         class(res) <- "dgp"
       }
     } else if (label == "lgp"){
+      res$specs$metadata <- as.data.frame(res$specs$metadata)
+      res$specs$struc <- as.data.frame(res$specs$struc)
+      for (slot in c("results", "oos")) {
+        if (is.list(res[[slot]]$output_type)) res[[slot]]$output_type <- as.data.frame(res[[slot]]$output_type)
+      }
       if ('emulator_obj' %in% names(res)){
         if (!'id' %in% names(res)) res[['id']] <- uuid::UUIDgenerate()
         class(res) <- "lgp"
@@ -296,8 +301,6 @@ deserialize <- function(object) {
         } else {
           if (!'id' %in% names(res)) res[['id']] <- uuid::UUIDgenerate()
         }
-          res$specs$metadata <- as.data.frame(res$specs$metadata)
-          res$specs$struc <- as.data.frame(res$specs$struc)
         class(res) <- "lgp"
       }
     } else if (label == 'bundle'){

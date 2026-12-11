@@ -1,6 +1,10 @@
 #' @title Validation plots of a constructed GP, DGP, or linked (D)GP emulator
 #'
-#' @description This function draws validation plots of a GP, DGP, or linked (D)GP emulator.
+#' @description
+#'
+#' `r new_badge("updated")`
+#'
+#' This function draws validation plots of a GP, DGP, or linked (D)GP emulator.
 #'
 #' @param x can be one of the following emulator classes:
 #' * the S3 class `gp`.
@@ -40,6 +44,7 @@
 #'     Defaults to `TRUE`.
 #' @param M same as that of [validate()].
 #' @param force same as that of [validate()].
+#' @param output `r new_badge("new")` same as that of [validate()].
 #' @param ... N/A.
 #'
 #' @return A `patchwork` object.
@@ -50,7 +55,7 @@
 #'   training or testing data points), direct execution of [plot()] works well. However, for moderate- to large-scale validation,
 #'   it is recommended to first run [validate()] to obtain and store validation results in the emulator object, and then supply the
 #'   object to [plot()]. [plot()] checks the object's `loo` and `oos` slots prior to calling [validate()] and will not perform further calculation if the required information is already stored.
-#' * [plot()] will only use stored OOS validation if `x_test` and `y_test` are identical to those used by [validate()] to produce the data contained in the object's `oos` slot, otherwise [plot()] will re-evaluate OOS validation before plotting.
+#' * [plot()] will only use stored OOS validation if `x_test` and `y_test` are identical to those used by [validate()] and the stored `output_type` matches `output`, otherwise [plot()] will re-evaluate OOS validation before plotting.
 #' * The returned [patchwork::patchwork] object contains the [ggplot2::ggplot2] objects. One can modify the included individual ggplots
 #'   by accessing them with double-bracket indexing. See <https://patchwork.data-imaginist.com/> for further information.
 #' @details See further examples and tutorials at <`r get_docs_url()`>.
@@ -67,7 +72,7 @@ NULL
 #' @rdname plot
 #' @method plot dgp
 #' @export
-plot.dgp <- function(x, x_test = NULL, y_test = NULL, dim = NULL, method = "mean_var", sample_size = 50, style = 1, min_max = TRUE, normalize = TRUE, color = 'turbo', type = 'points', verb = TRUE, M = 50, force = FALSE, ...) {
+plot.dgp <- function(x, x_test = NULL, y_test = NULL, dim = NULL, method = "mean_var", sample_size = 50, style = 1, min_max = TRUE, normalize = TRUE, color = 'turbo', type = 'points', verb = TRUE, M = 50, force = FALSE, output = "response", ...) {
   if ( is.null(pkg.env$dgpsi) ) {
     init_py(verb = F)
     if (pkg.env$restart) return(invisible(NULL))
@@ -76,7 +81,7 @@ plot.dgp <- function(x, x_test = NULL, y_test = NULL, dim = NULL, method = "mean
   if ( type!='points'&type!='line' ) stop("'type' must be either 'points' or 'line'.", call. = FALSE)
 
   if ( isTRUE(verb) ) message("Validating and computing ...", appendLF = FALSE)
-  results <- validate(object = x, x_test = x_test, y_test = y_test, method = method, sample_size = sample_size, verb = FALSE, M = M, force = force)
+  results <- validate(object = x, x_test = x_test, y_test = y_test, method = method, sample_size = sample_size, verb = FALSE, M = M, force = force, output = output)
   if ( isTRUE(verb) ) message(" done")
 
   # For LOO
@@ -299,7 +304,7 @@ plot.dgp <- function(x, x_test = NULL, y_test = NULL, dim = NULL, method = "mean
           x_max <- max(max(oos_res$x_test[,1]),max(x_train))
           x_range <- as.matrix(seq(x_min, x_max, length=500))
 
-          res <- results$emulator_obj$predict(x_range, method = method, m = M)
+          res <- results$emulator_obj$predict(x_range, method = method, m = M, target = output)
 
           if ( method=='sampling' ) {
             res_np <- pkg.env$np$array(res)
@@ -484,7 +489,7 @@ plot.dgp <- function(x, x_test = NULL, y_test = NULL, dim = NULL, method = "mean
 #' @rdname plot
 #' @method plot lgp
 #' @export
-plot.lgp <- function(x, x_test = NULL, y_test = NULL, dim = NULL, method = "mean_var", sample_size = 50, style = 1, min_max = TRUE, color = 'turbo', type = 'points', M = 50, verb = TRUE, force = FALSE, ...) {
+plot.lgp <- function(x, x_test = NULL, y_test = NULL, dim = NULL, method = "mean_var", sample_size = 50, style = 1, min_max = TRUE, color = 'turbo', type = 'points', M = 50, verb = TRUE, force = FALSE, output = "response", ...) {
   if ( is.null(pkg.env$dgpsi) ) {
     init_py(verb = F)
     if (pkg.env$restart) return(invisible(NULL))
@@ -498,7 +503,7 @@ plot.lgp <- function(x, x_test = NULL, y_test = NULL, dim = NULL, method = "mean
   if ( type!='points'&type!='line' ) stop("'type' must be either 'points' or 'line'.", call. = FALSE)
 
   if ( isTRUE(verb) ) message("Validating and computing ...", appendLF = FALSE)
-  results <- validate(object = x, x_test = x_test, y_test = y_test, method = method, sample_size = sample_size, verb = FALSE, M = M, force = force)
+  results <- validate(object = x, x_test = x_test, y_test = y_test, method = method, sample_size = sample_size, verb = FALSE, M = M, force = force, output = output)
   if ( isTRUE(verb) ) message(" done")
 
   if ( isTRUE(verb) ) message("Post-processing OOS results ...", appendLF = FALSE)
@@ -561,7 +566,7 @@ plot.lgp <- function(x, x_test = NULL, y_test = NULL, dim = NULL, method = "mean
 
       x_range <- as.matrix(seq(x_min, x_max, length=500))
 
-      res <- results$emulator_obj$predict(x_range, method = method, m = M)
+      res <- results$emulator_obj$predict(.lgp_inputs(results, x_range), method = method, m = M, target = .lgp_output(output, results$specs$metadata))
 
       counter <- 1
       for ( k in 1:length(oos_res$nrmse) ) {
@@ -751,7 +756,7 @@ plot.lgp <- function(x, x_test = NULL, y_test = NULL, dim = NULL, method = "mean
 #' @rdname plot
 #' @method plot gp
 #' @export
-plot.gp <- function(x, x_test = NULL, y_test = NULL, dim = NULL, method = "mean_var", sample_size = 50, style = 1, min_max = TRUE, color = 'turbo', type = 'points', verb = TRUE, M = 50, force = FALSE, ...) {
+plot.gp <- function(x, x_test = NULL, y_test = NULL, dim = NULL, method = "mean_var", sample_size = 50, style = 1, min_max = TRUE, color = 'turbo', type = 'points', verb = TRUE, M = 50, force = FALSE, output = "response", ...) {
   if ( is.null(pkg.env$dgpsi) ) {
     init_py(verb = F)
     if (pkg.env$restart) return(invisible(NULL))
@@ -760,7 +765,7 @@ plot.gp <- function(x, x_test = NULL, y_test = NULL, dim = NULL, method = "mean_
   if ( type!='points'&type!='line' ) stop("'type' must be either 'points' or 'line'.", call. = FALSE)
 
   if ( isTRUE(verb) ) message("Validating and computing ...", appendLF = FALSE)
-  results <- validate(object = x, x_test = x_test, y_test = y_test, method = method, sample_size = sample_size, verb = FALSE, M = M, force = force)
+  results <- validate(object = x, x_test = x_test, y_test = y_test, method = method, sample_size = sample_size, verb = FALSE, M = M, force = force, output = output)
   if ( isTRUE(verb) ) message(" done")
 
   dat <- list()
@@ -904,7 +909,7 @@ plot.gp <- function(x, x_test = NULL, y_test = NULL, dim = NULL, method = "mean_
         x_max <- max(max(oos_res$x_test[,1]), max(dat_train$x_train))
         x_range <- as.matrix(seq(x_min, x_max, length=500))
 
-        res <- results$emulator_obj$predict(x_range, method = method, sample_size=500L, m = M)
+        res <- results$emulator_obj$predict(x_range, method = method, sample_size=500L, m = M, target = output)
 
         dat_range[["range"]] <- x_range[,1]
         if ( method == 'mean_var' ){

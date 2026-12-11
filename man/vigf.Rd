@@ -19,6 +19,7 @@ vigf(object, ...)
   int = FALSE,
   n_screen = 100 * ncol(object$data$X),
   opt_control = list(),
+  output = "latent",
   ...
 )
 
@@ -30,9 +31,10 @@ vigf(object, ...)
   M = 50,
   limits = NULL,
   int = FALSE,
-  aggregate = NULL,
   n_screen = 100 * ncol(object$data$X),
   opt_control = list(),
+  output = "latent",
+  aggregate = NULL,
   ...
 )
 
@@ -44,9 +46,10 @@ vigf(object, ...)
   M = 50,
   limits = NULL,
   int = FALSE,
-  aggregate = NULL,
   n_screen = 100 * ncol(object$data$X[[1L]]),
   opt_control = list(),
+  output = "latent",
+  aggregate = NULL,
   ...
 )
 }
@@ -93,6 +96,11 @@ Supported entries are \code{maxit} (default \code{100}), \code{ftol} (nonnegativ
 function tolerance, default \code{1e7 * .Machine$double.eps}), \code{gtol} (nonnegative
 projected-gradient tolerance, default \code{0}), and \code{step} (positive scalar numerical
 derivative step in normalized coordinates, default \code{NULL} for the solver's native step).}
+
+\item{output}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#new}{\figure{lifecycle-new.svg}{options: alt='[New]'}}}{\strong{[New]}} either \code{"latent"} (default), excluding the nugget variance (scale * nugget) from the
+predictive variance used by the criterion, or \code{"response"}, including it. For DGPs, this applies only
+to the final GP layer, or the GP functions immediately before a likelihood node.
+A single value applies to all emulators in a bundle.}
 
 \item{aggregate}{an R function that aggregates scores of the VIGF across different output dimensions (if \code{object} is an instance
 of the \code{dgp} class) or across different emulators (if \code{object} is an instance of the \code{bundle} class). The function should be specified in the

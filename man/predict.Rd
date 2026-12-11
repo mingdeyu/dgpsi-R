@@ -14,6 +14,7 @@
   full_layer = FALSE,
   sample_size = 50,
   M = 50,
+  output = "response",
   ...
 )
 
@@ -24,10 +25,19 @@
   full_layer = FALSE,
   sample_size = 50,
   M = 50,
+  output = "response",
   ...
 )
 
-\method{predict}{gp}(object, x, method = "mean_var", sample_size = 50, M = 50, ...)
+\method{predict}{gp}(
+  object,
+  x,
+  method = "mean_var",
+  sample_size = 50,
+  M = 50,
+  output = "response",
+  ...
+)
 }
 \arguments{
 \item{object}{an instance of the \code{gp}, \code{dgp}, or \code{lgp} class.}
@@ -51,6 +61,11 @@ using the derived means and variances. Defaults to \code{"mean_var"}.}
 \item{M}{the size of the conditioning set for the Vecchia approximation in the emulator prediction. Defaults to \code{50}. This argument is only used if the emulator \code{object}
 was constructed under the Vecchia approximation.}
 
+\item{output}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#new}{\figure{lifecycle-new.svg}{options: alt='[New]'}}}{\strong{[New]}} either \code{"response"} (default), including the nugget variance (scale * nugget) in the predictive variance,
+or \code{"latent"}, excluding it. For DGPs, this applies only to the nugget variance of the final GP layer.
+DGPs ending in a likelihood node support only \code{"response"}. For linked (D)GP emulators, a single value applies to every emulator. Alternatively, supply a data frame
+with columns \code{id} and \code{output}, containing exactly one row per emulator. Rows are matched by ID, in any order.}
+
 \item{...}{N/A.}
 }
 \value{
@@ -60,7 +75,7 @@ was constructed under the Vecchia approximation.}
 \item if \code{method = "mean_var"}: an updated \code{object} is returned with an additional slot called \code{results} that contains two matrices named \code{mean}
 for the predictive means and \code{var} for the predictive variances. Each matrix has only one column with its rows
 corresponding to testing positions (i.e., rows of \code{x}).
-\item if \code{method = "sampling"}: an updated \code{object} is returned with an additional slot called \code{results} that contains a matrix whose rows correspond
+\item if \code{method = "sampling"}: an updated \code{object} is returned with an additional slot called \code{results} that contains a matrix named \code{output} whose rows correspond
 to testing positions and columns correspond to \code{sample_size} number of samples drawn from the predictive distribution of GP.
 }
 \item \ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#updated}{\figure{lifecycle-updated.svg}{options: alt='[Updated]'}}}{\strong{[Updated]}} If \code{object} is an instance of the \code{dgp} class:
@@ -116,9 +131,12 @@ The \code{results} slot will also include:
 \itemize{
 \item the value of \code{M}, which represents the size of the conditioning set for the Vecchia approximation, if used, in the emulator prediction.
 \item the value of \code{sample_size} if \code{method = "sampling"}.
+\item \ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#new}{\figure{lifecycle-new.svg}{options: alt='[New]'}}}{\strong{[New]}} the value of \code{output}, stored as \code{output_type}.
 }
 }
 \description{
+\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#updated}{\figure{lifecycle-updated.svg}{options: alt='[Updated]'}}}{\strong{[Updated]}}
+
 This function implements prediction from GP, DGP, or linked (D)GP emulators.
 }
 \details{

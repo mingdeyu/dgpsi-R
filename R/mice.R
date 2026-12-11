@@ -1,6 +1,10 @@
 #' @title Locate the next design point for a (D)GP emulator or a bundle of (D)GP emulators using MICE
 #'
-#' @description This function searches from a candidate set to locate the next design point(s) to be added to a (D)GP emulator
+#' @description
+#'
+#' `r new_badge("updated")`
+#'
+#' This function searches from a candidate set to locate the next design point(s) to be added to a (D)GP emulator
 #'     or a bundle of (D)GP emulators using the Mutual Information for Computer Experiments (MICE), see the reference below.
 #'
 #' @param object can be one of the following:
@@ -61,6 +65,9 @@
 #'      element of the list is a matrix with `batch_size` rows, where each row represents a design point to be added to the corresponding emulator.
 #'
 #' @note
+#' MICE always uses latent variances (with scale * nugget removed from the predictive variance) in both its numerator and denominator.
+#'     For DGPs ending in a likelihood node, the criterion applies to the GP functions immediately before the likelihood.
+#'
 #' The first column of the matrix supplied to the first argument of `aggregate` must correspond to the first output dimension of the DGP emulator
 #'     if `object` is an instance of the `dgp` class, and so on for subsequent columns and dimensions. If `object` is an instance of the `bundle` class,
 #'     the first column must correspond to the first emulator in the bundle, and so on for subsequent columns and emulators.
@@ -163,7 +170,7 @@ mice.gp <- function(object, x_cand = NULL, n_cand = 200, batch_size = 1, M = 50,
   if ( batch_size < 1 ) stop("'batch_size' must be >= 1.", call. = FALSE)
   #locate
   if ( batch_size==1 ){
-    res = object$emulator_obj$metric(x_cand = x_cand, method = 'MICE', m = M, nugget_s = nugget_s)
+    res = object$emulator_obj$metric(x_cand = x_cand, method = 'MICE', m = M, nugget_s = nugget_s, target = "latent")
     idx <- res[[1]]+1
   } else {
     idx <- c()
@@ -171,7 +178,7 @@ mice.gp <- function(object, x_cand = NULL, n_cand = 200, batch_size = 1, M = 50,
     idx_x_cand <- idx_x_cand0
     constructor_obj_cp <- pkg.env$copy$deepcopy(object$constructor_obj)
     for (i in 1:batch_size){
-      res = constructor_obj_cp$metric(x_cand = x_cand[idx_x_cand,,drop=F], method = 'MICE', m = M, nugget_s = nugget_s)
+      res = constructor_obj_cp$metric(x_cand = x_cand[idx_x_cand,,drop=F], method = 'MICE', m = M, nugget_s = nugget_s, target = "latent")
       idx_i <- res[[1]]+1
       X_new <- x_cand[idx_x_cand,,drop=F][idx_i,,drop=F]
       Y_new <- constructor_obj_cp$predict(X_new, m = M)[[1]]
@@ -252,7 +259,7 @@ mice.dgp <- function(object, x_cand = NULL, n_cand = 200, batch_size = 1, M = 50
   if ( batch_size < 1 ) stop("'batch_size' must be >= 1.", call. = FALSE)
   #locate
   if ( batch_size==1 ){
-    res = object$emulator_obj$metric(x_cand = x_cand, method = 'MICE', m = M, nugget_s = nugget_s, score_only = TRUE)
+    res = object$emulator_obj$metric(x_cand = x_cand, method = 'MICE', m = M, nugget_s = nugget_s, score_only = TRUE, target = "latent")
     if ( is.null(aggregate) ){
       idx <- pkg.env$np$argmax(res, axis=0L) + 1
     } else {
@@ -281,7 +288,7 @@ mice.dgp <- function(object, x_cand = NULL, n_cand = 200, batch_size = 1, M = 50
     burnin <- constructor_obj_cp$burnin
     isblock <- constructor_obj_cp$block
     for (i in 1:batch_size){
-      res = emulator_obj_cp$metric(x_cand = x_cand[idx_x_cand,,drop=F], method = 'MICE', m = M, nugget_s = nugget_s, score_only = TRUE)
+      res = emulator_obj_cp$metric(x_cand = x_cand[idx_x_cand,,drop=F], method = 'MICE', m = M, nugget_s = nugget_s, score_only = TRUE, target = "latent")
       if ( is.null(aggregate) ){
         idx_i <- pkg.env$np$argmax(res, axis=0L) + 1
       } else {
@@ -438,10 +445,10 @@ mice.bundle <- function(object, x_cand = NULL, n_cand = 200, batch_size = 1, M =
     for ( i in 1:n_emulators ){
       obj_i <- object[[paste('emulator',i,sep='')]]
       if ( inherits(obj_i,"gp") ){
-        res = obj_i$emulator_obj$metric(x_cand = if (is.list(x_cand)) {x_cand[[i]]} else {x_cand}, method = 'MICE', m = M, nugget_s = nugget_s, score_only = TRUE)
+        res = obj_i$emulator_obj$metric(x_cand = if (is.list(x_cand)) {x_cand[[i]]} else {x_cand}, method = 'MICE', m = M, nugget_s = nugget_s, score_only = TRUE, target = "latent")
         scores[[i]] <- res
       } else {
-        res = obj_i$emulator_obj$metric(x_cand = if (is.list(x_cand)) {x_cand[[i]]} else {x_cand}, method = 'MICE', m = M, nugget_s = nugget_s, score_only = TRUE)
+        res = obj_i$emulator_obj$metric(x_cand = if (is.list(x_cand)) {x_cand[[i]]} else {x_cand}, method = 'MICE', m = M, nugget_s = nugget_s, score_only = TRUE, target = "latent")
         scores[[i]] <- if(ncol(res) == 1) res else rowMeans(res)
       }
     }
@@ -487,10 +494,10 @@ mice.bundle <- function(object, x_cand = NULL, n_cand = 200, batch_size = 1, M =
       for ( j in 1:n_emulators ){
         obj_j <- object[[paste('emulator',j,sep='')]]
         if ( inherits(obj_j,"gp") ){
-          res = emulator_obj_list[[j]]$metric(x_cand = if (is.list(x_cand)) {x_cand[[j]][idx_x_cand[[j]],,drop=F]} else {x_cand[idx_x_cand[[j]],,drop=F]}, method = 'MICE', m = M, nugget_s = nugget_s, score_only = TRUE)
+          res = emulator_obj_list[[j]]$metric(x_cand = if (is.list(x_cand)) {x_cand[[j]][idx_x_cand[[j]],,drop=F]} else {x_cand[idx_x_cand[[j]],,drop=F]}, method = 'MICE', m = M, nugget_s = nugget_s, score_only = TRUE, target = "latent")
           scores[[j]] <- res
         } else {
-          res = emulator_obj_list[[j]]$metric(x_cand = if (is.list(x_cand)) {x_cand[[j]][idx_x_cand[[j]],,drop=F]} else {x_cand[idx_x_cand[[j]],,drop=F]}, method = 'MICE', m = M, nugget_s = nugget_s, score_only = TRUE)
+          res = emulator_obj_list[[j]]$metric(x_cand = if (is.list(x_cand)) {x_cand[[j]][idx_x_cand[[j]],,drop=F]} else {x_cand[idx_x_cand[[j]],,drop=F]}, method = 'MICE', m = M, nugget_s = nugget_s, score_only = TRUE, target = "latent")
           scores[[j]] <- if(ncol(res) == 1) res else rowMeans(res)
         }
       }

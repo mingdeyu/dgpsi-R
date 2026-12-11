@@ -17,14 +17,6 @@
 #'     emulator in the bundle. Defaults to `NULL`.
 #' @param n_start the maximum number of local refinement starts to determine next design point(s)
 #'     when `x_cand = NULL`. Defaults to `5`.
-#' @param n_screen the number of points generated for screening when `x_cand = NULL`.
-#'     Defaults to `100` times the number of input dimensions. Must be an integer
-#'     at least `n_start`.
-#' @param opt_control a named list controlling local refinement when `x_cand = NULL`.
-#'     Supported entries are `maxit` (default `100`), `ftol` (nonnegative
-#'     function tolerance, default `1e7 * .Machine$double.eps`), `gtol` (nonnegative
-#'     projected-gradient tolerance, default `0`), and `step` (positive scalar numerical
-#'     derivative step in normalized coordinates, default `NULL` for the solver's native step).
 #' @param batch_size an integer that gives the number of design points to be chosen.
 #'     Defaults to `1`.
 #' @param M the size of the conditioning set for the Vecchia approximation in the criterion calculation. This argument is only used if the emulator `object`
@@ -36,6 +28,18 @@
 #' @param int a bool or a vector of bools that indicates if an input dimension is an integer type. If a single bool is given, it will be applied to
 #'     all input dimensions. If a vector is provided, it should have a length equal to the input dimensions and will be applied to individual
 #'     input dimensions. This argument is only used when `x_cand = NULL`. Defaults to `FALSE`.
+#' @param n_screen the number of points generated for screening when `x_cand = NULL`.
+#'     Defaults to `100` times the number of input dimensions. Must be an integer
+#'     at least `n_start`.
+#' @param opt_control a named list controlling local refinement when `x_cand = NULL`.
+#'     Supported entries are `maxit` (default `100`), `ftol` (nonnegative
+#'     function tolerance, default `1e7 * .Machine$double.eps`), `gtol` (nonnegative
+#'     projected-gradient tolerance, default `0`), and `step` (positive scalar numerical
+#'     derivative step in normalized coordinates, default `NULL` for the solver's native step).
+#' @param output `r new_badge("new")` either `"latent"` (default), excluding the nugget variance (scale * nugget) from the
+#'     predictive variance used by the criterion, or `"response"`, including it. For DGPs, this applies only
+#'     to the final GP layer, or the GP functions immediately before a likelihood node.
+#'     A single value applies to all emulators in a bundle.
 #' @param aggregate an R function that aggregates scores of the VIGF across different output dimensions (if `object` is an instance
 #'     of the `dgp` class) or across different emulators (if `object` is an instance of the `bundle` class). The function should be specified in the
 #'     following basic form:
@@ -127,7 +131,8 @@ vigf <- function(object, ...){
 #' @rdname vigf
 #' @method vigf gp
 #' @export
-vigf.gp <- function(object, x_cand = NULL, n_start = 5, batch_size = 1, M = 50, limits = NULL, int = FALSE, n_screen = 100 * ncol(object$data$X), opt_control = list(), ...) {
+vigf.gp <- function(object, x_cand = NULL, n_start = 5, batch_size = 1, M = 50, limits = NULL, int = FALSE, n_screen = 100 * ncol(object$data$X), opt_control = list(), output = "latent", ...) {
+  if (!is.character(output) || length(output) != 1L || !output %in% c("latent", "response")) stop("'output' must be 'latent' or 'response'.", call. = FALSE)
   if ( is.null(pkg.env$dgpsi) ) {
     init_py(verb = F)
     if (pkg.env$restart) return(invisible(NULL))
@@ -164,9 +169,9 @@ vigf.gp <- function(object, x_cand = NULL, n_start = 5, batch_size = 1, M = 50, 
   if ( batch_size==1 ){
     if (!is_cand){
       idx <- vigf_search(object$emulator_obj, n_screen, n_start, limits,
-                        int, M, NULL, list(), opt_control, is_gp = TRUE)
+                        int, M, NULL, list(), opt_control, is_gp = TRUE, output = output)
     } else {
-      res = object$emulator_obj$metric(x_cand = x_cand, method = 'VIGF', m = M)
+      res = object$emulator_obj$metric(x_cand = x_cand, method = 'VIGF', m = M, target = output)
 
       idx <- res[[1]]+1
     }
@@ -176,7 +181,7 @@ vigf.gp <- function(object, x_cand = NULL, n_start = 5, batch_size = 1, M = 50, 
       constructor_obj_cp <- pkg.env$copy$deepcopy(object$constructor_obj)
       for (i in 1:batch_size){
         X_new <- vigf_search(constructor_obj_cp, n_screen, n_start, limits,
-                            int, M, NULL, list(), opt_control, is_gp = TRUE)
+                            int, M, NULL, list(), opt_control, is_gp = TRUE, output = output)
         X_fantasy <- vigf_new_fantasy_points(X_new, training_input)
         if (nrow(X_fantasy)) {
           Y_new <- constructor_obj_cp$predict(X_fantasy, m = M)[[1]]
@@ -193,7 +198,7 @@ vigf.gp <- function(object, x_cand = NULL, n_start = 5, batch_size = 1, M = 50, 
       constructor_obj_cp <- pkg.env$copy$deepcopy(object$constructor_obj)
       for (i in 1:batch_size){
 
-        res = constructor_obj_cp$metric(x_cand = x_cand[idx_x_cand,,drop=F], method = 'VIGF', m = M)
+        res = constructor_obj_cp$metric(x_cand = x_cand[idx_x_cand,,drop=F], method = 'VIGF', m = M, target = output)
 
         idx_i <- res[[1]]+1
         X_new <- x_cand[idx_x_cand,,drop=F][idx_i,,drop=F]
@@ -220,7 +225,8 @@ vigf.gp <- function(object, x_cand = NULL, n_start = 5, batch_size = 1, M = 50, 
 #' @rdname vigf
 #' @method vigf dgp
 #' @export
-vigf.dgp <- function(object, x_cand = NULL, n_start = 5, batch_size = 1, M = 50, limits = NULL, int = FALSE, aggregate = NULL, n_screen = 100 * ncol(object$data$X), opt_control = list(), ...) {
+vigf.dgp <- function(object, x_cand = NULL, n_start = 5, batch_size = 1, M = 50, limits = NULL, int = FALSE, n_screen = 100 * ncol(object$data$X), opt_control = list(), output = "latent", aggregate = NULL, ...) {
+  if (!is.character(output) || length(output) != 1L || !output %in% c("latent", "response")) stop("'output' must be 'latent' or 'response'.", call. = FALSE)
   if ( is.null(pkg.env$dgpsi) ) {
     init_py(verb = F)
     if (pkg.env$restart) return(invisible(NULL))
@@ -268,10 +274,10 @@ vigf.dgp <- function(object, x_cand = NULL, n_start = 5, batch_size = 1, M = 50,
     if (!is_cand){
       idx <- vigf_search(object$emulator_obj, n_screen, n_start, limits,
                         int, M, aggregate, extra_param, opt_control,
-                        constructor_obj = object$constructor_obj)
+                        constructor_obj = object$constructor_obj, output = output)
     } else {
 
-      res = object$emulator_obj$metric(x_cand = x_cand, method = 'VIGF', obj = object$constructor_obj, m = M, score_only = TRUE)
+      res = object$emulator_obj$metric(x_cand = x_cand, method = 'VIGF', obj = object$constructor_obj, m = M, score_only = TRUE, target = output)
 
       if ( is.null(aggregate) ){
         idx <- pkg.env$np$argmax(res, axis=0L) + 1
@@ -303,7 +309,7 @@ vigf.dgp <- function(object, x_cand = NULL, n_start = 5, batch_size = 1, M = 50,
       for (i in 1:batch_size){
         X_new <- vigf_search(emulator_obj_cp, n_screen, n_start, limits,
                             int, M, aggregate, extra_param, opt_control,
-                            constructor_obj = constructor_obj_cp)
+                            constructor_obj = constructor_obj_cp, output = output)
         X_fantasy <- vigf_new_fantasy_points(X_new, training_input, constructor_obj_cp)
         if (nrow(X_fantasy)) {
           Y_new <- vigf_fantasy_response(emulator_obj_cp, constructor_obj_cp, X_fantasy, M)
@@ -326,7 +332,7 @@ vigf.dgp <- function(object, x_cand = NULL, n_start = 5, batch_size = 1, M = 50,
       isblock <- constructor_obj_cp$block
       for (i in 1:batch_size){
 
-        res = emulator_obj_cp$metric(x_cand = x_cand[idx_x_cand,,drop=F], method = 'VIGF', obj = constructor_obj_cp, m = M, score_only = TRUE)
+        res = emulator_obj_cp$metric(x_cand = x_cand[idx_x_cand,,drop=F], method = 'VIGF', obj = constructor_obj_cp, m = M, score_only = TRUE, target = output)
 
         if ( is.null(aggregate) ){
           idx_i <- pkg.env$np$argmax(res, axis=0L) + 1
@@ -374,7 +380,8 @@ vigf.dgp <- function(object, x_cand = NULL, n_start = 5, batch_size = 1, M = 50,
 #' @rdname vigf
 #' @method vigf bundle
 #' @export
-vigf.bundle <- function(object, x_cand = NULL, n_start = 5, batch_size = 1, M = 50, limits = NULL, int = FALSE, aggregate = NULL, n_screen = 100 * ncol(object$data$X[[1L]]), opt_control = list(), ...) {
+vigf.bundle <- function(object, x_cand = NULL, n_start = 5, batch_size = 1, M = 50, limits = NULL, int = FALSE, n_screen = 100 * ncol(object$data$X[[1L]]), opt_control = list(), output = "latent", aggregate = NULL, ...) {
+  if (!is.character(output) || length(output) != 1L || !output %in% c("latent", "response")) stop("'output' must be 'latent' or 'response'.", call. = FALSE)
   if ( is.null(pkg.env$dgpsi) ) {
     init_py(verb = F)
     if (pkg.env$restart) return(invisible(NULL))
@@ -475,17 +482,17 @@ vigf.bundle <- function(object, x_cand = NULL, n_start = 5, batch_size = 1, M = 
         constructor_obj_list[[i]] <- obj_i$constructor_obj
       }
       idx <- vigf_bundle_search(emulator_obj_list, constructor_obj_list, is_gp, n_screen, n_start,
-                               limits, int, M, aggregate, extra_param, opt_control)
+                               limits, int, M, aggregate, extra_param, opt_control, output = output)
     } else {
       scores <- vector('list', n_emulators)
       for ( i in 1:n_emulators ){
         obj_i <- object[[paste('emulator',i,sep='')]]
         if ( inherits(obj_i,"gp") ){
-          res = obj_i$emulator_obj$metric(x_cand = if (is.list(x_cand)) {x_cand[[i]]} else {x_cand}, method = 'VIGF', m = M, score_only = TRUE)
+          res = obj_i$emulator_obj$metric(x_cand = if (is.list(x_cand)) {x_cand[[i]]} else {x_cand}, method = 'VIGF', m = M, score_only = TRUE, target = output)
           scores[[i]] <- res
         } else {
 
-          res = obj_i$emulator_obj$metric(x_cand = if (is.list(x_cand)) {x_cand[[i]]} else {x_cand}, method = 'VIGF', obj = obj_i$constructor_obj, m = M, score_only = TRUE)
+          res = obj_i$emulator_obj$metric(x_cand = if (is.list(x_cand)) {x_cand[[i]]} else {x_cand}, method = 'VIGF', obj = obj_i$constructor_obj, m = M, score_only = TRUE, target = output)
 
           scores[[i]] <- if(ncol(res) == 1) res else rowMeans(res)
         }
@@ -527,7 +534,7 @@ vigf.bundle <- function(object, x_cand = NULL, n_start = 5, batch_size = 1, M = 
       }
       for (i in 1:batch_size){
         X_new <- vigf_bundle_search(emulator_obj_list, constructor_obj_list, is_gp, n_screen, n_start,
-                                   limits, int, M, aggregate, extra_param, opt_control)
+                                   limits, int, M, aggregate, extra_param, opt_control, output = output)
 
         for ( j in 1:n_emulators ){
           obj_j <- object[[paste('emulator',j,sep='')]]
@@ -569,11 +576,11 @@ vigf.bundle <- function(object, x_cand = NULL, n_start = 5, batch_size = 1, M = 
       for ( j in 1:n_emulators ){
         obj_j <- object[[paste('emulator',j,sep='')]]
         if ( inherits(obj_j,"gp") ){
-          res = emulator_obj_list[[j]]$metric(x_cand = if (is.list(x_cand)) {x_cand[[j]][idx_x_cand[[j]],,drop=F]} else {x_cand[idx_x_cand[[j]],,drop=F]}, method = 'VIGF', m = M, score_only = TRUE)
+          res = emulator_obj_list[[j]]$metric(x_cand = if (is.list(x_cand)) {x_cand[[j]][idx_x_cand[[j]],,drop=F]} else {x_cand[idx_x_cand[[j]],,drop=F]}, method = 'VIGF', m = M, score_only = TRUE, target = output)
           scores[[j]] <- res
         } else {
 
-          res = emulator_obj_list[[j]]$metric(x_cand = if (is.list(x_cand)) {x_cand[[j]][idx_x_cand[[j]],,drop=F]} else {x_cand[idx_x_cand[[j]],,drop=F]}, method = 'VIGF', obj = constructor_obj_list[[j]], m = M, score_only = TRUE)
+          res = emulator_obj_list[[j]]$metric(x_cand = if (is.list(x_cand)) {x_cand[[j]][idx_x_cand[[j]],,drop=F]} else {x_cand[idx_x_cand[[j]],,drop=F]}, method = 'VIGF', obj = constructor_obj_list[[j]], m = M, score_only = TRUE, target = output)
 
           scores[[j]] <- if(ncol(res) == 1) res else rowMeans(res)
         }
@@ -641,11 +648,11 @@ vigf.bundle <- function(object, x_cand = NULL, n_start = 5, batch_size = 1, M = 
   return(idx)
 }
 
-vigf_bundle_search <- function(emulator_objs, constructor_objs, is_gp, n_screen, n_start, limits, int, M, aggregate, extra_param, opt_control) {
+vigf_bundle_search <- function(emulator_objs, constructor_objs, is_gp, n_screen, n_start, limits, int, M, aggregate, extra_param, opt_control, output = "latent") {
   if (!is.null(aggregate)) {
     point <- vigf_search(emulator_objs, n_screen, n_start, limits, int, M,
                          aggregate, extra_param, opt_control, is_gp = is_gp,
-                         bundle = TRUE, constructor_obj = constructor_objs)
+                         bundle = TRUE, constructor_obj = constructor_objs, output = output)
     return(rep(list(point), length(emulator_objs)))
   }
   points <- vector('list', length(emulator_objs))
@@ -653,25 +660,25 @@ vigf_bundle_search <- function(emulator_objs, constructor_objs, is_gp, n_screen,
     points[[i]] <- vigf_search(emulator_objs[[i]], n_screen, n_start, limits,
                               int, M, NULL, list(), opt_control,
                               is_gp = is_gp[i], mean_output = TRUE,
-                              constructor_obj = constructor_objs[[i]])
+                              constructor_obj = constructor_objs[[i]], output = output)
   }
   points
 }
 
-vigf_scores <- function(emulator_obj, constructor_obj, points, M, is_gp = FALSE, bundle = FALSE) {
+vigf_scores <- function(emulator_obj, constructor_obj, points, M, is_gp = FALSE, bundle = FALSE, output = "latent") {
   if (bundle) {
     scores <- matrix(NA_real_, nrow = nrow(points), ncol = length(emulator_obj))
     for (i in seq_along(emulator_obj)) {
       scores[, i] <- rowMeans(vigf_scores(emulator_obj[[i]], constructor_obj[[i]],
-                                         points, M, is_gp = is_gp[i]))
+                                         points, M, is_gp = is_gp[i], output = output))
     }
     return(scores)
   }
   if (is_gp) {
-    emulator_obj$metric(x_cand = points, method = 'VIGF', m = M, score_only = TRUE)
+    emulator_obj$metric(x_cand = points, method = 'VIGF', m = M, score_only = TRUE, target = output)
   } else {
     emulator_obj$metric(x_cand = points, method = 'VIGF', obj = constructor_obj,
-                        m = M, score_only = TRUE)
+                        m = M, score_only = TRUE, target = output)
   }
 }
 
@@ -710,7 +717,7 @@ vigf_opt_control <- function(opt_control, n_free) {
   list(r = r, python = python)
 }
 
-vigf_search <- function(emulator_obj, n_screen, n_start, limits, int, M, aggregate, extra_param, opt_control = list(), is_gp = FALSE, mean_output = FALSE, bundle = FALSE, constructor_obj = NULL) {
+vigf_search <- function(emulator_obj, n_screen, n_start, limits, int, M, aggregate, extra_param, opt_control = list(), is_gp = FALSE, mean_output = FALSE, bundle = FALSE, constructor_obj = NULL, output = "latent") {
   if (length(n_start) != 1L || !is.numeric(n_start) ||
       !is.finite(n_start) || n_start < 1 || n_start != floor(n_start)) {
     stop("'n_start' must be a positive integer.", call. = FALSE)
@@ -751,7 +758,7 @@ vigf_search <- function(emulator_obj, n_screen, n_start, limits, int, M, aggrega
             sweep(x_screen, 2L, upper, ">")) == 0, , drop = FALSE
   ])
   if (!nrow(x_screen)) stop("No feasible VIGF screening points.", call. = FALSE)
-  scores <- vigf_scores(emulator_obj, constructor_obj, x_screen, M, is_gp, bundle)
+  scores <- vigf_scores(emulator_obj, constructor_obj, x_screen, M, is_gp, bundle, output = output)
   if (!is.null(aggregate)) {
     scores <- matrix(vigf_aggregate_scores(scores, aggregate, extra_param), ncol = 1)
   } else if (mean_output) {
@@ -774,8 +781,8 @@ vigf_search <- function(emulator_obj, n_screen, n_start, limits, int, M, aggrega
         initials = x_screen[starts, , drop = FALSE],
         lb = reticulate::np_array(lower),
         up = reticulate::np_array(upper),
-        args = if (is_gp) reticulate::tuple('VIGF', 1., M, TRUE) else
-          reticulate::tuple('VIGF', constructor_obj, 1., M, TRUE),
+        args = if (is_gp) reticulate::tuple('VIGF', 1., M, TRUE, output) else
+          reticulate::tuple('VIGF', constructor_obj, 1., M, TRUE, output),
         method = "L-BFGS-B",
         out_dim = if (mean_output) -1L else as.integer(j - 1L),
         int_mask = int,
@@ -795,7 +802,7 @@ vigf_search <- function(emulator_obj, n_screen, n_start, limits, int, M, aggrega
           emulator_obj = emulator_obj, M = M, aggregate = aggregate,
           extra_param = extra_param, point = x_screen[starts[k], ], free = free,
           lower_free = lower[free], upper_free = upper[free], span_free = span[free],
-          bundle = bundle, constructor_obj = constructor_obj, is_gp = is_gp
+          bundle = bundle, constructor_obj = constructor_obj, is_gp = is_gp, output = output
         ), error = identity)
         if (inherits(res, "error") || any(!is.finite(res$par))) {
           next
@@ -815,7 +822,7 @@ vigf_search <- function(emulator_obj, n_screen, n_start, limits, int, M, aggrega
     refined <- refined[valid, , drop = FALSE]
     if (!nrow(refined)) next
     refined_scores <- tryCatch(vigf_scores(emulator_obj, constructor_obj, refined, M,
-                                           is_gp, bundle), error = identity)
+                                           is_gp, bundle, output = output), error = identity)
     if (inherits(refined_scores, "error")) {
       next
     }
@@ -868,10 +875,10 @@ vigf_aggregate_scores <- function(scores, aggregate, extra_param) {
   values
 }
 
-vigf_objective <- function(x, emulator_obj, M, aggregate, extra_param, point, free, lower_free, upper_free, span_free, bundle = FALSE, constructor_obj = NULL, is_gp = FALSE) {
+vigf_objective <- function(x, emulator_obj, M, aggregate, extra_param, point, free, lower_free, upper_free, span_free, bundle = FALSE, constructor_obj = NULL, is_gp = FALSE, output = "latent") {
   point[free] <- pmin(pmax(lower_free + x * span_free, lower_free), upper_free)
   scores <- vigf_scores(emulator_obj, constructor_obj, matrix(point, nrow = 1),
-                        M, is_gp, bundle)
+                        M, is_gp, bundle, output = output)
   -vigf_aggregate_scores(scores, aggregate, extra_param)
 }
 

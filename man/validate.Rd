@@ -7,7 +7,18 @@
 \alias{validate.lgp}
 \title{Validate a constructed GP, DGP, or linked (D)GP emulator}
 \usage{
-validate(object, x_test, y_test, method, sample_size, verb, M, force, ...)
+validate(
+  object,
+  x_test,
+  y_test,
+  method,
+  sample_size,
+  verb,
+  M,
+  force,
+  output,
+  ...
+)
 
 \method{validate}{gp}(
   object,
@@ -18,6 +29,7 @@ validate(object, x_test, y_test, method, sample_size, verb, M, force, ...)
   verb = TRUE,
   M = 50,
   force = FALSE,
+  output = "response",
   ...
 )
 
@@ -30,6 +42,7 @@ validate(object, x_test, y_test, method, sample_size, verb, M, force, ...)
   verb = TRUE,
   M = 50,
   force = FALSE,
+  output = "response",
   ...
 )
 
@@ -42,6 +55,7 @@ validate(object, x_test, y_test, method, sample_size, verb, M, force, ...)
   verb = TRUE,
   M = 50,
   force = FALSE,
+  output = "response",
   ...
 )
 }
@@ -91,8 +105,14 @@ Defaults to \code{TRUE}.}
 was constructed under the Vecchia approximation. Defaults to \code{50}.}
 
 \item{force}{a bool indicating whether to force LOO or OOS re-evaluation when the \code{loo} or \code{oos} slot already exists in \code{object}. When \code{force = FALSE},
-\code{\link[=validate]{validate()}} will only re-evaluate the emulators if the \code{x_test} and \code{y_test} are not identical to the values in the \code{oos} slot. If the existing \code{loo} or \code{oos} validation used a different \code{M} in a Vecchia approximation or a different \code{method} to the one prescribed in this call, the emulator will be re-evaluated. Set \code{force} to \code{TRUE} when LOO or OOS re-evaluation
+\code{\link[=validate]{validate()}} will only re-evaluate the emulators if the \code{x_test} and \code{y_test} are not identical to the values in the \code{oos} slot. If the existing \code{loo} or \code{oos} validation used a different \code{M} in a Vecchia approximation or a different \code{method} from those prescribed in this call, or its stored \code{output_type} differs from \code{output} or is missing, the emulator will be re-evaluated. Set \code{force} to \code{TRUE} when LOO or OOS re-evaluation
 is required. Defaults to \code{FALSE}.}
+
+\item{output}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#new}{\figure{lifecycle-new.svg}{options: alt='[New]'}}}{\strong{[New]}} either \code{"response"} (default), including the nugget variance (scale * nugget) in the predictive variance,
+or \code{"latent"}, excluding it. For DGPs, this applies only to the nugget variance of the final GP layer.
+DGPs ending in a likelihood node support only \code{"response"}.
+For linked (D)GP emulators, a single value applies to every emulator. Alternatively, supply a data frame
+with columns \code{id} and \code{output}, containing exactly one row per emulator. Rows are matched by ID, in any order.}
 
 \item{...}{N/A.}
 }
@@ -168,9 +188,13 @@ uses the maximum and minimum values of the validation outputs contained in \code
 
 Each element in \code{mean}, \code{median}, \code{std}, \code{lower}, \code{upper}, \code{rmse}, and \code{nrmse} corresponds to a (D)GP emulator in the final layer of the linked (D)GP
 emulator.
+
+For all emulator classes, \code{loo$output_type} or \code{oos$output_type} stores the value of \code{output} used for validation.
 }
 }
 \description{
+\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#updated}{\figure{lifecycle-updated.svg}{options: alt='[Updated]'}}}{\strong{[Updated]}}
+
 This function calculates Leave-One-Out (LOO) cross validation or Out-Of-Sample (OOS) validation statistics for a constructed GP, DGP, or linked (D)GP emulator.
 }
 \details{
