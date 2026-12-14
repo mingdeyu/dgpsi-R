@@ -82,7 +82,9 @@ which dimension of an emulator's input will be shown on the x-axis in validation
 to the dimension of the global input to the linked emulator system.
 }
 
-This argument is only used when \code{style = 1}. Defaults to \code{NULL}.}
+This argument is only used when \code{style = 1}. Defaults to \code{NULL}.
+For categorical emulators, \code{dim} sorts observations by the specified input dimension into equally spaced columns.
+Selected input values label the x-axis; repeated values share one label centered beneath their columns.}
 
 \item{method}{same as that of \code{\link[=validate]{validate()}}.}
 

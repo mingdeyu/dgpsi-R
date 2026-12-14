@@ -19,6 +19,8 @@
 #'   to the dimension of the global input to the linked emulator system.
 #'
 #' This argument is only used when `style = 1`. Defaults to `NULL`.
+#' For categorical emulators, `dim` sorts observations by the specified input dimension into equally spaced columns.
+#' Selected input values label the x-axis; repeated values share one label centered beneath their columns.
 #' @param method same as that of [validate()].
 #' @param sample_size same as that of [validate()].
 #' @param style either `1` or `2`, indicating two different plotting styles for validation.
@@ -1053,6 +1055,15 @@ plot_style_1_classify <- function(dat, dim, isdup, dimnames) {
     } else {
       x_lab <- dimnames[dim]
     }
+    x_lab <- paste0(x_lab, " (ordered observations, equally spaced)")
+    dat <- dat[do.call(order, unname(dat)), , drop = FALSE]
+    groups <- rle(dat$idx)
+    ticks <- unique(round(seq(1, length(groups$values), length.out = min(6, length(groups$values)))))
+    breaks <- (cumsum(groups$lengths) - (groups$lengths - 1) / 2)[ticks]
+    labels <- format(groups$values[ticks], digits = 3, trim = TRUE)
+    if (anyDuplicated(labels)) labels <- format(groups$values[ticks], digits = 17, trim = TRUE)
+    dat$idx <- seq_len(nrow(dat))
+    isdup <- FALSE
   }
 
   # ---- choose rows for the heat layer (keep all rows for truth dots) ----
@@ -1123,6 +1134,7 @@ plot_style_1_classify <- function(dat, dim, isdup, dimnames) {
       )
     )
 
+  if (!is.null(dim)) p <- p + ggplot2::scale_x_continuous(breaks = breaks, labels = labels)
   return(p)
 }
 
