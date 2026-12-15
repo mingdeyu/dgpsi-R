@@ -1,6 +1,10 @@
 #' @title Prediction from GP, DGP, or linked (D)GP emulators
 #'
-#' @description This function implements prediction from GP, DGP, or linked (D)GP emulators.
+#' @description
+#'
+#' `r new_badge("updated")`
+#'
+#' This function implements prediction from GP, DGP, or linked (D)GP emulators.
 #'
 #' @param object an instance of the `gp`, `dgp`, or `lgp` class.
 #' @param x the testing input data:
@@ -15,13 +19,17 @@
 #' @param sample_size the number of samples to draw for each given imputation if `method = "sampling"`. Defaults to `50`.
 #' @param M the size of the conditioning set for the Vecchia approximation in the emulator prediction. Defaults to `50`. This argument is only used if the emulator `object`
 #'     was constructed under the Vecchia approximation.
+#' @param output `r new_badge("new")` either `"response"` (default), including the nugget variance (scale * nugget) in the predictive variance,
+#'     or `"latent"`, excluding it. For DGPs, this applies only to the nugget variance of the final GP layer.
+#'     DGPs ending in a likelihood node support only `"response"`. For linked (D)GP emulators, a single value applies to every emulator. Alternatively, supply a data frame
+#'     with columns `id` and `output`, containing exactly one row per emulator. Rows are matched by ID, in any order.
 #' @param ... N/A.
 #' @return
 #' * If `object` is an instance of the `gp` class:
 #'   1. if `method = "mean_var"`: an updated `object` is returned with an additional slot called `results` that contains two matrices named `mean`
 #'      for the predictive means and `var` for the predictive variances. Each matrix has only one column with its rows
 #'      corresponding to testing positions (i.e., rows of `x`).
-#'   2. if `method = "sampling"`: an updated `object` is returned with an additional slot called `results` that contains a matrix whose rows correspond
+#'   2. if `method = "sampling"`: an updated `object` is returned with an additional slot called `results` that contains a matrix named `output` whose rows correspond
 #'      to testing positions and columns correspond to `sample_size` number of samples drawn from the predictive distribution of GP.
 #' * `r new_badge("updated")` If `object` is an instance of the `dgp` class:
 #'   1. if `method = "mean_var"` and  `full_layer = FALSE`: an updated `object` is returned with an additional slot called `results` that contains two
@@ -70,6 +78,7 @@
 #' The `results` slot will also include:
 #' * the value of `M`, which represents the size of the conditioning set for the Vecchia approximation, if used, in the emulator prediction.
 #' * the value of `sample_size` if `method = "sampling"`.
+#' * `r new_badge("new")` the value of `output`, stored as `output_type`.
 #'
 #' @details See further examples and tutorials at <`r get_docs_url()`>.
 #' @examples
@@ -85,7 +94,7 @@ NULL
 #' @rdname predict
 #' @method predict dgp
 #' @export
-predict.dgp <- function(object, x, method = "mean_var", full_layer = FALSE, sample_size = 50, M = 50, ...) {
+predict.dgp <- function(object, x, method = "mean_var", full_layer = FALSE, sample_size = 50, M = 50, output = "response", ...) {
   if ( is.null(pkg.env$dgpsi) ) {
     init_py(verb = F)
     if (pkg.env$restart) return(invisible(NULL))
@@ -104,6 +113,7 @@ predict.dgp <- function(object, x, method = "mean_var", full_layer = FALSE, samp
 
   L = object$constructor_obj$n_layer
   final_node <- object$specs[[paste('layer', L, sep="")]][['node1']]
+  if (isTRUE(output == "latent") && "type" %in% names(final_node)) stop('output = "latent" is not supported for DGPs ending in a likelihood node.', call. = FALSE)
   if ("type" %in% names(final_node) && final_node$type == "Categorical") {
     is.categorical <- TRUE
     encoder <- object$constructor_obj$all_layer[[L]][[1]]$class_encoder
@@ -122,7 +132,7 @@ predict.dgp <- function(object, x, method = "mean_var", full_layer = FALSE, samp
   x_unique <- rep_x[[1]]
   rep <- rep_x[[2]] + 1
 
-  res <- object$emulator_obj$predict(x_unique, method, full_layer, sample_size, M)
+  res <- object$emulator_obj$predict(x_unique, method, full_layer, sample_size, M, target = output)
 
   if (method == 'mean_var'){
     if (full_layer) {
@@ -197,11 +207,13 @@ predict.dgp <- function(object, x, method = "mean_var", full_layer = FALSE, samp
     }
   }
 
+  if ("output_type" %in% names(named_res)) stop("'output_type' is reserved for type of predictive variance; rename the conflicting emulator ID or class label.", call. = FALSE)
   object$results <- named_res
   object$results[["M"]] <- M
   if (method == "sampling"){
     object$results[["sample_size"]] <- sample_size
   }
+  object$results[["output_type"]] <- output
   return(object)
 }
 
@@ -209,7 +221,7 @@ predict.dgp <- function(object, x, method = "mean_var", full_layer = FALSE, samp
 #' @rdname predict
 #' @method predict lgp
 #' @export
-predict.lgp <- function(object, x, method = "mean_var", full_layer = FALSE, sample_size = 50, M = 50, ...) {
+predict.lgp <- function(object, x, method = "mean_var", full_layer = FALSE, sample_size = 50, M = 50, output = "response", ...) {
   if ( is.null(pkg.env$dgpsi) ) {
     init_py(verb = F)
     if (pkg.env$restart) return(invisible(NULL))
@@ -232,24 +244,7 @@ predict.lgp <- function(object, x, method = "mean_var", full_layer = FALSE, samp
         x <- as.matrix(x)
       }
     }
-    num_layers <- length(object$constructor)
-    x_list <- vector("list", num_layers)
-    x_list[[1]] <- x
-    for (l in 2:num_layers) {
-      layer_metadata <- subset(object$specs$metadata, object$specs$metadata[["Layer"]] == l)
-      layer_metadata <- layer_metadata[order(layer_metadata$Pos_in_Layer), ]
-      layer_matrices <- vector("list", nrow(layer_metadata))
-      for (k in seq_len(nrow(layer_metadata))) {
-        emulator_id <- layer_metadata$Emulator[k]
-        input_connections <- subset(object$specs$struc, object$specs$struc[["To_Emulator"]] == emulator_id)
-        global_outputs <- input_connections$From_Output[input_connections$From_Emulator == "Global"]
-        if ( length(global_outputs)>0 ) {
-          layer_matrices[[k]] <- x[,global_outputs,drop=F]
-        }
-      }
-      x_list[[l]] <- layer_matrices
-    }
-    x <- x_list
+    x <- .lgp_inputs(object, x)
 
 
   if ( method!='mean_var' & method!='sampling' ) stop("'method' can only be either 'mean_var' or 'sampling'.", call. = FALSE)
@@ -257,7 +252,10 @@ predict.lgp <- function(object, x, method = "mean_var", full_layer = FALSE, samp
   sample_size <- as.integer(sample_size)
   M <- as.integer(M)
 
-  res <- object$emulator_obj$predict(x, method, full_layer, sample_size, M)
+  output_type <- output
+  output <- .lgp_output(output, object$specs$metadata)
+
+  res <- object$emulator_obj$predict(x, method, full_layer, sample_size, M, target = output)
 
   if (method == 'mean_var'){
     if (full_layer) {
@@ -306,11 +304,13 @@ predict.lgp <- function(object, x, method = "mean_var", full_layer = FALSE, samp
     }
   }
 
+  if ("output_type" %in% names(named_res)) stop("'output_type' is reserved for type of predictive variance; rename the conflicting emulator ID or class label.", call. = FALSE)
   object$results <- named_res
   object$results[["M"]] <- M
   if (method == "sampling"){
     object$results[["sample_size"]] <- sample_size
   }
+  object$results[["output_type"]] <- output_type
   return(object)
 }
 
@@ -318,7 +318,7 @@ predict.lgp <- function(object, x, method = "mean_var", full_layer = FALSE, samp
 #' @rdname predict
 #' @method predict gp
 #' @export
-predict.gp <- function(object, x, method = "mean_var", sample_size = 50, M = 50, ...) {
+predict.gp <- function(object, x, method = "mean_var", sample_size = 50, M = 50, output = "response", ...) {
   if ( is.null(pkg.env$dgpsi) ) {
     init_py(verb = F)
     if (pkg.env$restart) return(invisible(NULL))
@@ -344,17 +344,55 @@ predict.gp <- function(object, x, method = "mean_var", sample_size = 50, M = 50,
   x_unique <- rep_x[[1]]
   rep <- rep_x[[2]] + 1
 
-  res <- object$emulator_obj$predict(x_unique, method, sample_size, M)
+  res <- object$emulator_obj$predict(x_unique, method, sample_size, M, target = output)
 
   if (method == 'mean_var'){
     object$results <- list("mean" = res[[1]][rep,,drop=FALSE], "var" = res[[2]][rep,,drop=FALSE])
   } else if (method == 'sampling'){
-    object$results <- res[rep,,drop=FALSE]
+    object$results <- list("output" = res[rep,,drop=FALSE])
   }
   object$results[["M"]] <- M
   if (method == "sampling"){
     object$results[["sample_size"]] <- sample_size
   }
+  object$results[["output_type"]] <- output
   return(object)
 }
 
+
+
+.lgp_output <- function(output, metadata) {
+  metadata <- metadata[order(metadata$Layer, metadata$Pos_in_Layer), ]
+  if (is.data.frame(output)) {
+    if (!identical(names(output), c("id", "output"))) stop("'output' must have columns 'id' and 'output'.", call. = FALSE)
+    if (anyDuplicated(output$id) || !setequal(output$id, metadata$Emulator)) stop("'output' must contain exactly one row for each emulator ID.", call. = FALSE)
+    if (!all(output$output %in% c("response", "latent"))) stop("'output' values must be 'response' or 'latent'.", call. = FALSE)
+    output <- as.character(output$output[match(metadata$Emulator, output$id)])
+  } else if (!is.character(output) || length(output) != 1L || !output %in% c("response", "latent")) {
+    stop("'output' must be 'response', 'latent', or a data frame with columns 'id' and 'output'.", call. = FALSE)
+  } else {
+    output <- rep(unname(output), nrow(metadata))
+  }
+  lapply(seq_len(max(metadata$Layer)), function(l) as.list(output[metadata$Layer == l]))
+}
+
+.lgp_inputs <- function(object, x) {
+  num_layers <- length(object$constructor)
+  x_list <- vector("list", num_layers)
+  x_list[[1]] <- x
+  for (l in seq_len(num_layers)[-1L]) {
+    layer_metadata <- subset(object$specs$metadata, object$specs$metadata[["Layer"]] == l)
+    layer_metadata <- layer_metadata[order(layer_metadata$Pos_in_Layer), ]
+    layer_matrices <- vector("list", nrow(layer_metadata))
+    for (k in seq_len(nrow(layer_metadata))) {
+      emulator_id <- layer_metadata$Emulator[k]
+      input_connections <- subset(object$specs$struc, object$specs$struc[["To_Emulator"]] == emulator_id)
+      global_outputs <- input_connections$From_Output[input_connections$From_Emulator == "Global"]
+      if ( length(global_outputs)>0 ) {
+        layer_matrices[[k]] <- x[,global_outputs,drop=F]
+      }
+    }
+    x_list[[l]] <- layer_matrices
+  }
+  x_list
+}

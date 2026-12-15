@@ -14,6 +14,9 @@ jobs:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 90
 
+    env:
+      DGPSI_R_BRANCH: ${{ github.head_ref || github.ref_name }}
+
     strategy:
       fail-fast: false
       matrix:
@@ -51,7 +54,7 @@ jobs:
         run: |
           cat > first_linux.R <<'RS'
           library(dgpsi)
-          init_py(verb = TRUE)
+          init_py(dgpsi_ver = if (Sys.getenv("DGPSI_R_BRANCH") == "dev") "dev" else NULL, verb = TRUE)
           RS
 
           printf 'y\ny\ny\n' | Rscript first_linux.R
@@ -90,7 +93,7 @@ jobs:
         run: |
           cat > second_linux.R <<'RS'
           library(dgpsi)
-          init_py(verb = TRUE)
+          init_py(dgpsi_ver = if (Sys.getenv("DGPSI_R_BRANCH") == "dev") "dev" else NULL, verb = TRUE)
 
           cfg <- reticulate::py_config()
           cat("Python in use:", cfg$python, "\n")
@@ -110,7 +113,7 @@ jobs:
         run: |
           cat > smoke_linux.R <<'RS'
           library(dgpsi)
-          init_py(verb = TRUE)
+          init_py(dgpsi_ver = if (Sys.getenv("DGPSI_R_BRANCH") == "dev") "dev" else NULL, verb = TRUE)
           set_seed(99)
 
           X <- matrix(seq(0, 1, length.out = 8), ncol = 1)
@@ -134,7 +137,7 @@ jobs:
         run: |
           cat > first_macos.R <<'RS'
           library(dgpsi)
-          init_py(verb = TRUE)
+          init_py(dgpsi_ver = if (Sys.getenv("DGPSI_R_BRANCH") == "dev") "dev" else NULL, verb = TRUE)
           RS
 
           printf 'y\ny\ny\n' | Rscript first_macos.R
@@ -145,7 +148,7 @@ jobs:
         run: |
           cat > second_macos.R <<'RS'
           library(dgpsi)
-          init_py(verb = TRUE)
+          init_py(dgpsi_ver = if (Sys.getenv("DGPSI_R_BRANCH") == "dev") "dev" else NULL, verb = TRUE)
 
           cfg <- reticulate::py_config()
           cat("Python in use:", cfg$python, "\n")
@@ -163,7 +166,7 @@ jobs:
         run: |
           cat > smoke_macos.R <<'RS'
           library(dgpsi)
-          init_py(verb = TRUE)
+          init_py(dgpsi_ver = if (Sys.getenv("DGPSI_R_BRANCH") == "dev") "dev" else NULL, verb = TRUE)
           set_seed(99)
 
           X <- matrix(seq(0, 1, length.out = 8), ncol = 1)
@@ -187,7 +190,7 @@ jobs:
         run: |
           @'
           library(dgpsi)
-          init_py(verb = TRUE)
+          init_py(dgpsi_ver = if (Sys.getenv("DGPSI_R_BRANCH") == "dev") "dev" else NULL, verb = TRUE)
           '@ | Set-Content -Path first_windows.R
 
           printf 'y\ny\ny\n' | Rscript first_windows.R
@@ -198,7 +201,7 @@ jobs:
         run: |
           @'
           library(dgpsi)
-          init_py(verb = TRUE)
+          init_py(dgpsi_ver = if (Sys.getenv("DGPSI_R_BRANCH") == "dev") "dev" else NULL, verb = TRUE)
 
           cfg <- reticulate::py_config()
           cat("Python in use:", cfg$python, "\n")
@@ -216,7 +219,7 @@ jobs:
         run: |
           @'
           library(dgpsi)
-          init_py(verb = TRUE)
+          init_py(dgpsi_ver = if (Sys.getenv("DGPSI_R_BRANCH") == "dev") "dev" else NULL, verb = TRUE)
           set_seed(99)
 
           X <- matrix(seq(0, 1, length.out = 8), ncol = 1)

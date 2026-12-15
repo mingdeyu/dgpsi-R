@@ -22,6 +22,7 @@
   verb = TRUE,
   M = 50,
   force = FALSE,
+  output = "response",
   ...
 )
 
@@ -39,6 +40,7 @@
   M = 50,
   verb = TRUE,
   force = FALSE,
+  output = "response",
   ...
 )
 
@@ -56,6 +58,7 @@
   verb = TRUE,
   M = 50,
   force = FALSE,
+  output = "response",
   ...
 )
 }
@@ -79,7 +82,9 @@ which dimension of an emulator's input will be shown on the x-axis in validation
 to the dimension of the global input to the linked emulator system.
 }
 
-This argument is only used when \code{style = 1}. Defaults to \code{NULL}.}
+This argument is only used when \code{style = 1}. Defaults to \code{NULL}.
+For categorical emulators, \code{dim} sorts observations by the specified input dimension into equally spaced columns.
+Selected input values label the x-axis; repeated values share one label centered beneath their columns.}
 
 \item{method}{same as that of \code{\link[=validate]{validate()}}.}
 
@@ -118,12 +123,16 @@ Defaults to \code{TRUE}.}
 
 \item{force}{same as that of \code{\link[=validate]{validate()}}.}
 
+\item{output}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#new}{\figure{lifecycle-new.svg}{options: alt='[New]'}}}{\strong{[New]}} same as that of \code{\link[=validate]{validate()}}.}
+
 \item{...}{N/A.}
 }
 \value{
 A \code{patchwork} object.
 }
 \description{
+\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#updated}{\figure{lifecycle-updated.svg}{options: alt='[Updated]'}}}{\strong{[Updated]}}
+
 This function draws validation plots of a GP, DGP, or linked (D)GP emulator.
 }
 \details{
@@ -136,7 +145,7 @@ emulator object with validation results. Instead, it only returns the plotting o
 training or testing data points), direct execution of \code{\link[=plot]{plot()}} works well. However, for moderate- to large-scale validation,
 it is recommended to first run \code{\link[=validate]{validate()}} to obtain and store validation results in the emulator object, and then supply the
 object to \code{\link[=plot]{plot()}}. \code{\link[=plot]{plot()}} checks the object's \code{loo} and \code{oos} slots prior to calling \code{\link[=validate]{validate()}} and will not perform further calculation if the required information is already stored.
-\item \code{\link[=plot]{plot()}} will only use stored OOS validation if \code{x_test} and \code{y_test} are identical to those used by \code{\link[=validate]{validate()}} to produce the data contained in the object's \code{oos} slot, otherwise \code{\link[=plot]{plot()}} will re-evaluate OOS validation before plotting.
+\item \code{\link[=plot]{plot()}} will only use stored OOS validation if \code{x_test} and \code{y_test} are identical to those used by \code{\link[=validate]{validate()}} and the stored \code{output_type} matches \code{output}, otherwise \code{\link[=plot]{plot()}} will re-evaluate OOS validation before plotting.
 \item The returned \link[patchwork:patchwork]{patchwork::patchwork} object contains the \link[ggplot2:ggplot2]{ggplot2::ggplot2} objects. One can modify the included individual ggplots
 by accessing them with double-bracket indexing. See \url{https://patchwork.data-imaginist.com/} for further information.
 }

@@ -1,6 +1,10 @@
 #' @title Validate a constructed GP, DGP, or linked (D)GP emulator
 #'
-#' @description This function calculates Leave-One-Out (LOO) cross validation or Out-Of-Sample (OOS) validation statistics for a constructed GP, DGP, or linked (D)GP emulator.
+#' @description
+#'
+#' `r new_badge("updated")`
+#'
+#' This function calculates Leave-One-Out (LOO) cross validation or Out-Of-Sample (OOS) validation statistics for a constructed GP, DGP, or linked (D)GP emulator.
 #'
 #' @param object can be one of the following:
 #' * the S3 class `gp`.
@@ -32,8 +36,13 @@
 #' @param M the size of the conditioning set for the Vecchia approximation in emulator validation. This argument is only used if the emulator `object`
 #'     was constructed under the Vecchia approximation. Defaults to `50`.
 #' @param force a bool indicating whether to force LOO or OOS re-evaluation when the `loo` or `oos` slot already exists in `object`. When `force = FALSE`,
-#'     [validate()] will only re-evaluate the emulators if the `x_test` and `y_test` are not identical to the values in the `oos` slot. If the existing `loo` or `oos` validation used a different `M` in a Vecchia approximation or a different `method` to the one prescribed in this call, the emulator will be re-evaluated. Set `force` to `TRUE` when LOO or OOS re-evaluation
+#'     [validate()] will only re-evaluate the emulators if the `x_test` and `y_test` are not identical to the values in the `oos` slot. If the existing `loo` or `oos` validation used a different `M` in a Vecchia approximation or a different `method` from those prescribed in this call, or its stored `output_type` differs from `output` or is missing, the emulator will be re-evaluated. Set `force` to `TRUE` when LOO or OOS re-evaluation
 #'     is required. Defaults to `FALSE`.
+#' @param output `r new_badge("new")` either `"response"` (default), including the nugget variance (scale * nugget) in the predictive variance,
+#'     or `"latent"`, excluding it. For DGPs, this applies only to the nugget variance of the final GP layer.
+#'     DGPs ending in a likelihood node support only `"response"`.
+#'     For linked (D)GP emulators, a single value applies to every emulator. Alternatively, supply a data frame
+#'     with columns `id` and `output`, containing exactly one row per emulator. Rows are matched by ID, in any order.
 #' @param ... N/A.
 #'
 #' @return
@@ -100,6 +109,8 @@
 #'   Each element in `mean`, `median`, `std`, `lower`, `upper`, `rmse`, and `nrmse` corresponds to a (D)GP emulator in the final layer of the linked (D)GP
 #' emulator.
 #'
+#'   For all emulator classes, `loo$output_type` or `oos$output_type` stores the value of `output` used for validation.
+#'
 #' @note
 #' * When both `x_test` and `y_test` are `NULL`, LOO cross validation will be implemented. Otherwise, OOS validation will
 #'   be implemented. LOO validation is only applicable to a GP or DGP emulator (i.e., `object` is an instance of the `gp` or `dgp`
@@ -114,14 +125,14 @@
 #' @md
 #' @name validate
 #' @export
-validate <- function(object, x_test, y_test, method, sample_size, verb, M, force, ...){
+validate <- function(object, x_test, y_test, method, sample_size, verb, M, force, output, ...){
   UseMethod("validate")
 }
 
 #' @rdname validate
 #' @method validate gp
 #' @export
-validate.gp <- function(object, x_test = NULL, y_test = NULL, method = "mean_var", sample_size = 50, verb = TRUE, M = 50, force = FALSE, ...) {
+validate.gp <- function(object, x_test = NULL, y_test = NULL, method = "mean_var", sample_size = 50, verb = TRUE, M = 50, force = FALSE, output = "response", ...) {
   if ( is.null(pkg.env$dgpsi) ) {
     init_py(verb = F)
     if (pkg.env$restart) return(invisible(NULL))
@@ -131,6 +142,7 @@ validate.gp <- function(object, x_test = NULL, y_test = NULL, method = "mean_var
   if ( reticulate::py_is_null_xptr(object$constructor_obj) ) stop("The Python session originally associated with 'object' is no longer active. Please rebuild the emulator or, if it was saved using dgpsi::write(), load it into the R session with dgpsi::read().", call. = FALSE)
   #check core number
 
+  if (!is.character(output) || length(output) != 1L || !output %in% c("response", "latent")) stop("'output' must be 'response' or 'latent'.", call. = FALSE)
   M <- as.integer(M)
 
   if ( method!='mean_var' & method!='sampling' ) stop("'method' can only be either 'mean_var' or 'sampling'.", call. = FALSE)
@@ -140,7 +152,7 @@ validate.gp <- function(object, x_test = NULL, y_test = NULL, method = "mean_var
   if (is.null(x_test) & is.null(y_test)){
     #check existing LOO
     if ( isFALSE(force) ){
-      if ( "loo" %in% names(object) ){
+      if ( "loo" %in% names(object) && identical(object$loo$output_type, output) ){
         if ( isTRUE(verb) ) message("Checking ...", appendLF = FALSE)
         if ( isTRUE(verb) ) Sys.sleep(0.1)
         if ( isTRUE(verb) ) message(" LOO results found in the gp object.")
@@ -178,7 +190,7 @@ validate.gp <- function(object, x_test = NULL, y_test = NULL, method = "mean_var
     if ( isTRUE(verb) ) message(" done")
 
     if ( isTRUE(verb) ) message("Calculating the LOO ...", appendLF = FALSE)
-    res <- object$emulator_obj$loo(method = method, sample_size = sample_size, m = M)
+    res <- object$emulator_obj$loo(method = method, sample_size = sample_size, m = M, target = output)
     if ( isTRUE(verb) ) message(" done")
 
     if ( isTRUE(verb) ) message("Saving results to the slot 'loo' in the gp object ...", appendLF = FALSE)
@@ -199,6 +211,7 @@ validate.gp <- function(object, x_test = NULL, y_test = NULL, method = "mean_var
       dat[["rmse"]] <- sqrt(mean((dat$median-dat$y_train)^2))
       dat[["nrmse"]] <- dat$rmse/(max(dat$y_train)-min(dat$y_train))
     }
+    dat[["output_type"]] <- output
     dat[["M"]] <- M
     if (method == "sampling"){
       dat[["sample_size"]] <- sample_size
@@ -228,7 +241,7 @@ validate.gp <- function(object, x_test = NULL, y_test = NULL, method = "mean_var
     if ( ncol(x_test) != ncol(object$data$X) ) stop("'x_test' must have the same number of dimensions as the training input.", call. = FALSE)
     #check existing OOS
     if ( isFALSE(force) ){
-      if ( "oos" %in% names(object) ){
+      if ( "oos" %in% names(object) && identical(object$oos$output_type, output) ){
         if ( isTRUE(verb) ) message("Checking ...", appendLF = FALSE)
         if ( isTRUE(verb) ) Sys.sleep(0.1)
         if ( isTRUE(verb) ) message(" OOS results found in the gp object.")
@@ -268,7 +281,7 @@ validate.gp <- function(object, x_test = NULL, y_test = NULL, method = "mean_var
     x_test_unique <- rep_x[[1]]
     rep <- rep_x[[2]] + 1
 
-    res <- object$emulator_obj$predict(x_test_unique, method = method, sample_size = sample_size, m = M)
+    res <- object$emulator_obj$predict(x_test_unique, method = method, sample_size = sample_size, m = M, target = output)
 
     if ( isTRUE(verb) ) message(" done")
 
@@ -290,6 +303,7 @@ validate.gp <- function(object, x_test = NULL, y_test = NULL, method = "mean_var
       dat[["rmse"]] <- unname(sqrt(mean((dat$median-dat$y_test)^2)))
       dat[["nrmse"]] <- unname(dat$rmse/(max(dat$y_test)-min(dat$y_test)))
     }
+    dat[["output_type"]] <- output
     dat[["M"]] <- M
     if (method == "sampling"){
       dat[["sample_size"]] <- sample_size
@@ -308,7 +322,7 @@ validate.gp <- function(object, x_test = NULL, y_test = NULL, method = "mean_var
 #' @rdname validate
 #' @method validate dgp
 #' @export
-validate.dgp <- function(object, x_test = NULL, y_test = NULL, method = "mean_var", sample_size = 50, verb = TRUE, M = 50, force = FALSE, ...) {
+validate.dgp <- function(object, x_test = NULL, y_test = NULL, method = "mean_var", sample_size = 50, verb = TRUE, M = 50, force = FALSE, output = "response", ...) {
   if ( is.null(pkg.env$dgpsi) ) {
     init_py(verb = F)
     if (pkg.env$restart) return(invisible(NULL))
@@ -318,10 +332,12 @@ validate.dgp <- function(object, x_test = NULL, y_test = NULL, method = "mean_va
   if ( reticulate::py_is_null_xptr(object$constructor_obj) ) stop("The Python session originally associated with 'object' is no longer active. Please rebuild the emulator or, if it was saved using dgpsi::write(), load it into the R session with dgpsi::read().", call. = FALSE)
   #check core number
 
+  if (!is.character(output) || length(output) != 1L || !output %in% c("response", "latent")) stop("'output' must be 'response' or 'latent'.", call. = FALSE)
   M <- as.integer(M)
 
   L = object$constructor_obj$n_layer
   final_node <- object$specs[[paste('layer', L, sep="")]][['node1']]
+  if (output == "latent" && "type" %in% names(final_node)) stop('output = "latent" is not supported for DGPs ending in a likelihood node.', call. = FALSE)
   if ("type" %in% names(final_node) && final_node$type == "Categorical") {
     is.categorical <- TRUE
   } else {
@@ -335,7 +351,7 @@ validate.dgp <- function(object, x_test = NULL, y_test = NULL, method = "mean_va
   if (is.null(x_test) & is.null(y_test)){
     #check existing LOO
     if ( isFALSE(force) ){
-      if ( "loo" %in% names(object) ){
+      if ( "loo" %in% names(object) && identical(object$loo$output_type, output) ){
         if ( isTRUE(verb) ) message("Checking ...", appendLF = FALSE)
         if ( isTRUE(verb) ) Sys.sleep(0.1)
         if ( isTRUE(verb) ) message(" LOO results found in the dgp object.")
@@ -381,7 +397,7 @@ validate.dgp <- function(object, x_test = NULL, y_test = NULL, method = "mean_va
 
     if ( isTRUE(verb) ) message("Calculating the LOO ...", appendLF = FALSE)
 
-    res <- object$emulator_obj$loo(X = reticulate::np_array(x_train), method = method, sample_size = sample_size, m = M)
+    res <- object$emulator_obj$loo(X = reticulate::np_array(x_train), method = method, sample_size = sample_size, m = M, target = output)
 
     if ( isTRUE(verb) ) message(" done")
     if ( isTRUE(verb) ) message("Saving results to the slot 'loo' in the dgp object ...", appendLF = FALSE)
@@ -441,6 +457,7 @@ validate.dgp <- function(object, x_test = NULL, y_test = NULL, method = "mean_va
       dat[["nrmse"]] <- dat$rmse/(pkg.env$np$amax(dat$y_train, axis=0L)-pkg.env$np$amin(dat$y_train, axis=0L))
       }
     }
+    dat[["output_type"]] <- output
     dat[["M"]] <- M
     if (method == "sampling"){
       dat[["sample_size"]] <- sample_size
@@ -476,7 +493,7 @@ validate.dgp <- function(object, x_test = NULL, y_test = NULL, method = "mean_va
     if ( ncol(x_test) != ncol(object$data$X) ) stop("'x_test' must have the same number of dimensions as the training input.", call. = FALSE)
     #check existing OOS
     if ( isFALSE(force) ){
-      if ( "oos" %in% names(object) ){
+      if ( "oos" %in% names(object) && identical(object$oos$output_type, output) ){
         if ( isTRUE(verb) ) message("Checking ...", appendLF = FALSE)
         if ( isTRUE(verb) ) Sys.sleep(0.1)
         if ( isTRUE(verb) ) message(" OOS results found in the dgp object.")
@@ -518,7 +535,7 @@ validate.dgp <- function(object, x_test = NULL, y_test = NULL, method = "mean_va
     x_test_unique <- rep_x[[1]]
     rep <- rep_x[[2]] + 1
 
-    res <- object$emulator_obj$predict(x = x_test_unique, method = method, sample_size = sample_size, m = M)
+    res <- object$emulator_obj$predict(x = x_test_unique, method = method, sample_size = sample_size, m = M, target = output)
 
     if ( isTRUE(verb) ) message(" done")
 
@@ -583,6 +600,7 @@ validate.dgp <- function(object, x_test = NULL, y_test = NULL, method = "mean_va
       dat[["nrmse"]] <- dat$rmse/(pkg.env$np$amax(dat$y_test, axis=0L)-pkg.env$np$amin(dat$y_test, axis=0L))
       }
     }
+    dat[["output_type"]] <- output
     dat[["M"]] <- M
     if (method == "sampling"){
       dat[["sample_size"]] <- sample_size
@@ -602,7 +620,7 @@ validate.dgp <- function(object, x_test = NULL, y_test = NULL, method = "mean_va
 #' @rdname validate
 #' @method validate lgp
 #' @export
-validate.lgp <- function(object, x_test = NULL, y_test = NULL, method = "mean_var", sample_size = 50, verb = TRUE, M = 50, force = FALSE, ...) {
+validate.lgp <- function(object, x_test = NULL, y_test = NULL, method = "mean_var", sample_size = 50, verb = TRUE, M = 50, force = FALSE, output = "response", ...) {
   if ( is.null(pkg.env$dgpsi) ) {
     init_py(verb = F)
     if (pkg.env$restart) return(invisible(NULL))
@@ -615,6 +633,7 @@ validate.lgp <- function(object, x_test = NULL, y_test = NULL, method = "mean_va
   if ( reticulate::py_is_null_xptr(object$emulator_obj) ) stop("The Python session originally associated with 'object' is no longer active. Please rebuild the emulator or, if it was saved using dgpsi::write(), load it into the R session with dgpsi::read().", call. = FALSE)
   #check core number
 
+  target <- .lgp_output(output, object$specs$metadata)
   M <- as.integer(M)
 
   if ( method!='mean_var' & method!='sampling' ) stop("'method' can only be either 'mean_var' or 'sampling'.", call. = FALSE)
@@ -637,24 +656,7 @@ validate.lgp <- function(object, x_test = NULL, y_test = NULL, method = "mean_va
         }
       }
       nrow_x <- nrow(x_test)
-      num_layers <- length(object$constructor)
-      x_list <- vector("list", num_layers)
-      x_list[[1]] <- x_test
-      for (l in 2:num_layers) {
-        layer_metadata <- subset(object$specs$metadata, object$specs$metadata[["Layer"]] == l)
-        layer_metadata <- layer_metadata[order(layer_metadata$Pos_in_Layer), ]
-        layer_matrices <- vector("list", nrow(layer_metadata))
-        for (k in seq_len(nrow(layer_metadata))) {
-          emulator_id <- layer_metadata$Emulator[k]
-          input_connections <- subset(object$specs$struc, object$specs$struc[["To_Emulator"]] == emulator_id)
-          global_outputs <- input_connections$From_Output[input_connections$From_Emulator == "Global"]
-          if ( length(global_outputs)>0 ) {
-            layer_matrices[[k]] <- x_test[,global_outputs,drop=F]
-          }
-        }
-        x_list[[l]] <- layer_matrices
-      }
-      x_test <- x_list
+      x_test <- .lgp_inputs(object, x_test)
 
 
     #check testing output
@@ -711,7 +713,8 @@ validate.lgp <- function(object, x_test = NULL, y_test = NULL, method = "mean_va
 
     #check existing OOS
     if ( isFALSE(force) ){
-      if ( "oos" %in% names(object) ){
+      if ( "oos" %in% names(object) && !is.null(object$oos$output_type) &&
+           identical(.lgp_output(object$oos$output_type, object$specs$metadata), target) ){
         if ( isTRUE(verb) ) message("Checking ...", appendLF = FALSE)
         if ( isTRUE(verb) ) Sys.sleep(0.1)
         if ( isTRUE(verb) ) message(" OOS results found in the lgp object.")
@@ -749,7 +752,7 @@ validate.lgp <- function(object, x_test = NULL, y_test = NULL, method = "mean_va
 
     if ( isTRUE(verb) ) message("Calculating the OOS ...", appendLF = FALSE)
 
-    res <- object$emulator_obj$predict(x = x_test, method = method, sample_size = sample_size, m = M)
+    res <- object$emulator_obj$predict(x = x_test, method = method, sample_size = sample_size, m = M, target = target)
 
     if ( isTRUE(verb) ) message(" done")
 
@@ -799,6 +802,7 @@ validate.lgp <- function(object, x_test = NULL, y_test = NULL, method = "mean_va
       dat[["rmse"]] <- rmse_lst
       dat[["nrmse"]] <- nrmse_lst
     }
+    dat[["output_type"]] <- output
     dat[["M"]] <- M
     if (method == "sampling"){
       dat[["sample_size"]] <- sample_size

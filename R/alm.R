@@ -17,14 +17,6 @@
 #'     emulator in the bundle. Defaults to `NULL`.
 #' @param n_start the maximum number of local refinement starts to determine next design point(s)
 #'     when `x_cand = NULL`. Defaults to `5`.
-#' @param n_screen the number of points generated for screening when `x_cand = NULL`.
-#'     Defaults to `100` times the number of input dimensions. Must be an integer
-#'     at least `n_start`.
-#' @param opt_control a named list controlling local refinement when `x_cand = NULL`.
-#'     Supported entries are `maxit` (default `100`), `ftol` (nonnegative
-#'     function tolerance, default `1e7 * .Machine$double.eps`), `gtol` (nonnegative
-#'     projected-gradient tolerance, default `0`), and `step` (positive scalar numerical
-#'     derivative step in normalized coordinates, default `NULL` for the solver's native step).
 #' @param batch_size an integer that gives the number of design points to be chosen. Defaults to `1`.
 #' @param M the size of the conditioning set for the Vecchia approximation in the criterion calculation. This argument is only used if the emulator `object`
 #'     was constructed under the Vecchia approximation. Defaults to `50`.
@@ -35,6 +27,18 @@
 #' @param int a bool or a vector of bools that indicates if an input dimension is an integer type. If a single bool is given, it will be applied to
 #'     all input dimensions. If a vector is provided, it should have a length equal to the input dimensions and will be applied to individual
 #'     input dimensions. This argument is only used when `x_cand = NULL`. Defaults to `FALSE`.
+#' @param n_screen the number of points generated for screening when `x_cand = NULL`.
+#'     Defaults to `100` times the number of input dimensions. Must be an integer
+#'     at least `n_start`.
+#' @param opt_control a named list controlling local refinement when `x_cand = NULL`.
+#'     Supported entries are `maxit` (default `100`), `ftol` (nonnegative
+#'     function tolerance, default `1e7 * .Machine$double.eps`), `gtol` (nonnegative
+#'     projected-gradient tolerance, default `0`), and `step` (positive scalar numerical
+#'     derivative step in normalized coordinates, default `NULL` for the solver's native step).
+#' @param output `r new_badge("new")` either `"latent"` (default), excluding the nugget variance (scale * nugget) from the
+#'     predictive variance used by the criterion, or `"response"`, including it. For DGPs, this applies only
+#'     to the final GP layer, or the GP functions immediately before a likelihood node.
+#'     A single value applies to all emulators in a bundle.
 #' @param aggregate an R function that aggregates scores of the ALM across different output dimensions (if `object` is an instance
 #'     of the `dgp` class) or across different emulators (if `object` is an instance of the `bundle` class). The function should be specified in the
 #'     following basic form:
@@ -126,7 +130,8 @@ alm <- function(object, ...){
 #' @rdname alm
 #' @method alm gp
 #' @export
-alm.gp <- function(object, x_cand = NULL, n_start = 5, batch_size = 1, M = 50, limits = NULL, int = FALSE, n_screen = 100 * ncol(object$data$X), opt_control = list(), ...) {
+alm.gp <- function(object, x_cand = NULL, n_start = 5, batch_size = 1, M = 50, limits = NULL, int = FALSE, n_screen = 100 * ncol(object$data$X), opt_control = list(), output = "latent", ...) {
+  if (!is.character(output) || length(output) != 1L || !output %in% c("latent", "response")) stop("'output' must be 'latent' or 'response'.", call. = FALSE)
   if ( is.null(pkg.env$dgpsi) ) {
     init_py(verb = F)
     if (pkg.env$restart) return(invisible(NULL))
@@ -162,9 +167,9 @@ alm.gp <- function(object, x_cand = NULL, n_start = 5, batch_size = 1, M = 50, l
   if ( batch_size==1 ){
     if (!is_cand){
       idx <- alm_search(object$emulator_obj, n_screen, n_start, limits,
-                        int, M, NULL, list(), opt_control, is_gp = TRUE)
+                        int, M, NULL, list(), opt_control, is_gp = TRUE, output = output)
     } else {
-      res = object$emulator_obj$metric(x_cand = x_cand, method = 'ALM', m = M)
+      res = object$emulator_obj$metric(x_cand = x_cand, method = 'ALM', m = M, target = output)
 
       idx <- res[[1]]+1
     }
@@ -174,7 +179,7 @@ alm.gp <- function(object, x_cand = NULL, n_start = 5, batch_size = 1, M = 50, l
       constructor_obj_cp <- pkg.env$copy$deepcopy(object$constructor_obj)
       for (i in 1:batch_size){
         X_new <- alm_search(constructor_obj_cp, n_screen, n_start, limits,
-                            int, M, NULL, list(), opt_control, is_gp = TRUE)
+                            int, M, NULL, list(), opt_control, is_gp = TRUE, output = output)
         Y_new <- constructor_obj_cp$predict(matrix(X_new, nrow = 1), m = M)[[1]]
         training_input <- rbind(training_input, X_new)
         training_output <- rbind(training_output, Y_new)
@@ -188,7 +193,7 @@ alm.gp <- function(object, x_cand = NULL, n_start = 5, batch_size = 1, M = 50, l
       constructor_obj_cp <- pkg.env$copy$deepcopy(object$constructor_obj)
       for (i in 1:batch_size){
 
-        res = constructor_obj_cp$metric(x_cand = x_cand[idx_x_cand,,drop=F], method = 'ALM', m = M)
+        res = constructor_obj_cp$metric(x_cand = x_cand[idx_x_cand,,drop=F], method = 'ALM', m = M, target = output)
 
         idx_i <- res[[1]]+1
         X_new <- x_cand[idx_x_cand,,drop=F][idx_i,,drop=F]
@@ -212,7 +217,8 @@ alm.gp <- function(object, x_cand = NULL, n_start = 5, batch_size = 1, M = 50, l
 #' @rdname alm
 #' @method alm dgp
 #' @export
-alm.dgp <- function(object, x_cand = NULL, n_start = 5, batch_size = 1, M = 50, limits = NULL, int = FALSE, aggregate = NULL, n_screen = 100 * ncol(object$data$X), opt_control = list(), ...) {
+alm.dgp <- function(object, x_cand = NULL, n_start = 5, batch_size = 1, M = 50, limits = NULL, int = FALSE, n_screen = 100 * ncol(object$data$X), opt_control = list(), output = "latent", aggregate = NULL, ...) {
+  if (!is.character(output) || length(output) != 1L || !output %in% c("latent", "response")) stop("'output' must be 'latent' or 'response'.", call. = FALSE)
   if ( is.null(pkg.env$dgpsi) ) {
     init_py(verb = F)
     if (pkg.env$restart) return(invisible(NULL))
@@ -259,10 +265,10 @@ alm.dgp <- function(object, x_cand = NULL, n_start = 5, batch_size = 1, M = 50, 
   if ( batch_size==1 ){
     if (!is_cand){
       idx <- alm_search(object$emulator_obj, n_screen, n_start, limits,
-                        int, M, aggregate, extra_param, opt_control)
+                        int, M, aggregate, extra_param, opt_control, output = output)
     } else {
 
-      res = object$emulator_obj$metric(x_cand = x_cand, method = 'ALM', m = M, score_only = TRUE)
+      res = object$emulator_obj$metric(x_cand = x_cand, method = 'ALM', m = M, score_only = TRUE, target = output)
 
       if ( is.null(aggregate) ){
         idx <- pkg.env$np$argmax(res, axis=0L) + 1
@@ -293,7 +299,7 @@ alm.dgp <- function(object, x_cand = NULL, n_start = 5, batch_size = 1, M = 50, 
       isblock <- constructor_obj_cp$block
       for (i in 1:batch_size){
         X_new <- alm_search(emulator_obj_cp, n_screen, n_start, limits,
-                            int, M, aggregate, extra_param, opt_control)
+                            int, M, aggregate, extra_param, opt_control, output = output)
         Y_new <- alm_fantasy_response(emulator_obj_cp, constructor_obj_cp, X_new, M)
         training_input <- rbind(training_input, X_new)
         training_output <- rbind(training_output, Y_new)
@@ -313,7 +319,7 @@ alm.dgp <- function(object, x_cand = NULL, n_start = 5, batch_size = 1, M = 50, 
       isblock <- constructor_obj_cp$block
       for (i in 1:batch_size){
 
-        res = emulator_obj_cp$metric(x_cand = x_cand[idx_x_cand,,drop=F], method = 'ALM', m = M, score_only = TRUE)
+        res = emulator_obj_cp$metric(x_cand = x_cand[idx_x_cand,,drop=F], method = 'ALM', m = M, score_only = TRUE, target = output)
 
         if ( is.null(aggregate) ){
           idx_i <- pkg.env$np$argmax(res, axis=0L) + 1
@@ -358,7 +364,8 @@ alm.dgp <- function(object, x_cand = NULL, n_start = 5, batch_size = 1, M = 50, 
 #' @rdname alm
 #' @method alm bundle
 #' @export
-alm.bundle <- function(object, x_cand = NULL, n_start = 5, batch_size = 1, M = 50, limits = NULL, int = FALSE, aggregate = NULL, n_screen = 100 * ncol(object$data$X[[1L]]), opt_control = list(), ...) {
+alm.bundle <- function(object, x_cand = NULL, n_start = 5, batch_size = 1, M = 50, limits = NULL, int = FALSE, n_screen = 100 * ncol(object$data$X[[1L]]), opt_control = list(), output = "latent", aggregate = NULL, ...) {
+  if (!is.character(output) || length(output) != 1L || !output %in% c("latent", "response")) stop("'output' must be 'latent' or 'response'.", call. = FALSE)
   if ( is.null(pkg.env$dgpsi) ) {
     init_py(verb = F)
     if (pkg.env$restart) return(invisible(NULL))
@@ -445,17 +452,17 @@ alm.bundle <- function(object, x_cand = NULL, n_start = 5, batch_size = 1, M = 5
         emulator_obj_list[[i]] <- object[[paste0('emulator', i)]]$emulator_obj
       }
       idx <- alm_bundle_search(emulator_obj_list, is_gp, n_screen, n_start,
-                               limits, int, M, aggregate, extra_param, opt_control)
+                               limits, int, M, aggregate, extra_param, opt_control, output = output)
     } else {
       scores <- vector('list', n_emulators)
       for ( i in 1:n_emulators ){
         obj_i <- object[[paste('emulator',i,sep='')]]
         if ( inherits(obj_i,"gp") ){
-          res = obj_i$emulator_obj$metric(x_cand = if (is.list(x_cand)) {x_cand[[i]]} else {x_cand}, method = 'ALM', m = M, score_only = TRUE)
+          res = obj_i$emulator_obj$metric(x_cand = if (is.list(x_cand)) {x_cand[[i]]} else {x_cand}, method = 'ALM', m = M, score_only = TRUE, target = output)
           scores[[i]] <- res
         } else {
 
-          res = obj_i$emulator_obj$metric(x_cand = if (is.list(x_cand)) {x_cand[[i]]} else {x_cand}, method = 'ALM', m = M, score_only = TRUE)
+          res = obj_i$emulator_obj$metric(x_cand = if (is.list(x_cand)) {x_cand[[i]]} else {x_cand}, method = 'ALM', m = M, score_only = TRUE, target = output)
 
           scores[[i]] <- if(ncol(res) == 1) res else rowMeans(res)
         }
@@ -497,7 +504,7 @@ alm.bundle <- function(object, x_cand = NULL, n_start = 5, batch_size = 1, M = 5
       }
       for (i in 1:batch_size){
         X_new <- alm_bundle_search(emulator_obj_list, is_gp, n_screen, n_start,
-                                   limits, int, M, aggregate, extra_param, opt_control)
+                                   limits, int, M, aggregate, extra_param, opt_control, output = output)
 
         for ( j in 1:n_emulators ){
           obj_j <- object[[paste('emulator',j,sep='')]]
@@ -536,11 +543,11 @@ alm.bundle <- function(object, x_cand = NULL, n_start = 5, batch_size = 1, M = 5
       for ( j in 1:n_emulators ){
         obj_j <- object[[paste('emulator',j,sep='')]]
         if ( inherits(obj_j,"gp") ){
-          res = emulator_obj_list[[j]]$metric(x_cand = if (is.list(x_cand)) {x_cand[[j]][idx_x_cand[[j]],,drop=F]} else {x_cand[idx_x_cand[[j]],,drop=F]}, method = 'ALM', m = M, score_only = TRUE)
+          res = emulator_obj_list[[j]]$metric(x_cand = if (is.list(x_cand)) {x_cand[[j]][idx_x_cand[[j]],,drop=F]} else {x_cand[idx_x_cand[[j]],,drop=F]}, method = 'ALM', m = M, score_only = TRUE, target = output)
           scores[[j]] <- res
         } else {
 
-          res = emulator_obj_list[[j]]$metric(x_cand = if (is.list(x_cand)) {x_cand[[j]][idx_x_cand[[j]],,drop=F]} else {x_cand[idx_x_cand[[j]],,drop=F]}, method = 'ALM', m = M, score_only = TRUE)
+          res = emulator_obj_list[[j]]$metric(x_cand = if (is.list(x_cand)) {x_cand[[j]][idx_x_cand[[j]],,drop=F]} else {x_cand[idx_x_cand[[j]],,drop=F]}, method = 'ALM', m = M, score_only = TRUE, target = output)
 
           scores[[j]] <- if(ncol(res) == 1) res else rowMeans(res)
         }
@@ -605,26 +612,26 @@ alm.bundle <- function(object, x_cand = NULL, n_start = 5, batch_size = 1, M = 5
   return(unname(idx))
 }
 
-alm_bundle_search <- function(emulator_objs, is_gp, n_screen, n_start, limits, int, M, aggregate, extra_param, opt_control) {
+alm_bundle_search <- function(emulator_objs, is_gp, n_screen, n_start, limits, int, M, aggregate, extra_param, opt_control, output = "latent") {
   if (!is.null(aggregate)) {
     point <- alm_search(emulator_objs, n_screen, n_start, limits, int, M,
-                        aggregate, extra_param, opt_control, bundle = TRUE)
+                        aggregate, extra_param, opt_control, bundle = TRUE, output = output)
     return(rep(list(point), length(emulator_objs)))
   }
   points <- vector('list', length(emulator_objs))
   for (i in seq_along(emulator_objs)) {
     points[[i]] <- alm_search(emulator_objs[[i]], n_screen, n_start, limits,
                              int, M, NULL, list(), opt_control,
-                             is_gp = is_gp[i], mean_output = TRUE)
+                             is_gp = is_gp[i], mean_output = TRUE, output = output)
   }
   points
 }
 
-alm_bundle_scores <- function(emulator_objs, points, M) {
+alm_bundle_scores <- function(emulator_objs, points, M, output = "latent") {
   scores <- matrix(NA_real_, nrow = nrow(points), ncol = length(emulator_objs))
   for (i in seq_along(emulator_objs)) {
     scores[, i] <- rowMeans(emulator_objs[[i]]$metric(
-      x_cand = points, method = 'ALM', m = M, score_only = TRUE
+      x_cand = points, method = 'ALM', m = M, score_only = TRUE, target = output
     ))
   }
   scores
@@ -665,7 +672,7 @@ alm_opt_control <- function(opt_control, n_free) {
   list(r = r, python = python)
 }
 
-alm_search <- function(emulator_obj, n_screen, n_start, limits, int, M, aggregate, extra_param, opt_control = list(), is_gp = FALSE, mean_output = FALSE, bundle = FALSE) {
+alm_search <- function(emulator_obj, n_screen, n_start, limits, int, M, aggregate, extra_param, opt_control = list(), is_gp = FALSE, mean_output = FALSE, bundle = FALSE, output = "latent") {
   if (length(n_start) != 1L || !is.numeric(n_start) ||
       !is.finite(n_start) || n_start < 1 || n_start != floor(n_start)) {
     stop("'n_start' must be a positive integer.", call. = FALSE)
@@ -706,8 +713,8 @@ alm_search <- function(emulator_obj, n_screen, n_start, limits, int, M, aggregat
             sweep(x_screen, 2L, upper, ">")) == 0, , drop = FALSE
   ])
   if (!nrow(x_screen)) stop("No feasible ALM screening points.", call. = FALSE)
-  scores <- if (bundle) alm_bundle_scores(emulator_obj, x_screen, M) else
-    emulator_obj$metric(x_cand = x_screen, method = 'ALM', m = M, score_only = TRUE)
+  scores <- if (bundle) alm_bundle_scores(emulator_obj, x_screen, M, output = output) else
+    emulator_obj$metric(x_cand = x_screen, method = 'ALM', m = M, score_only = TRUE, target = output)
   if (!is.null(aggregate)) {
     scores <- matrix(alm_aggregate_scores(scores, aggregate, extra_param), ncol = 1)
   } else if (mean_output) {
@@ -730,8 +737,8 @@ alm_search <- function(emulator_obj, n_screen, n_start, limits, int, M, aggregat
         initials = x_screen[starts, , drop = FALSE],
         lb = reticulate::np_array(lower),
         up = reticulate::np_array(upper),
-        args = if (is_gp) reticulate::tuple('ALM', 1., M, TRUE) else
-          reticulate::tuple('ALM', NULL, 1., M, TRUE),
+        args = if (is_gp) reticulate::tuple('ALM', 1., M, TRUE, output) else
+          reticulate::tuple('ALM', NULL, 1., M, TRUE, output),
         method = "L-BFGS-B",
         out_dim = if (mean_output) -1L else as.integer(j - 1L),
         int_mask = int,
@@ -751,7 +758,7 @@ alm_search <- function(emulator_obj, n_screen, n_start, limits, int, M, aggregat
           emulator_obj = emulator_obj, M = M, aggregate = aggregate,
           extra_param = extra_param, point = x_screen[starts[k], ], free = free,
           lower_free = lower[free], upper_free = upper[free], span_free = span[free],
-          bundle = bundle
+          bundle = bundle, output = output
         ), error = identity)
         if (inherits(res, "error") || any(!is.finite(res$par))) {
           next
@@ -770,8 +777,8 @@ alm_search <- function(emulator_obj, n_screen, n_start, limits, int, M, aggregat
               round(refined[, int, drop = FALSE])) == 0
     refined <- refined[valid, , drop = FALSE]
     if (!nrow(refined)) next
-    refined_scores <- tryCatch(if (bundle) alm_bundle_scores(emulator_obj, refined, M) else
-      emulator_obj$metric(x_cand = refined, method = 'ALM', m = M, score_only = TRUE), error = identity)
+    refined_scores <- tryCatch(if (bundle) alm_bundle_scores(emulator_obj, refined, M, output = output) else
+      emulator_obj$metric(x_cand = refined, method = 'ALM', m = M, score_only = TRUE, target = output), error = identity)
     if (inherits(refined_scores, "error")) {
       next
     }
@@ -813,10 +820,10 @@ alm_aggregate_scores <- function(scores, aggregate, extra_param) {
   values
 }
 
-alm_objective <- function(x, emulator_obj, M, aggregate, extra_param, point, free, lower_free, upper_free, span_free, bundle = FALSE) {
+alm_objective <- function(x, emulator_obj, M, aggregate, extra_param, point, free, lower_free, upper_free, span_free, bundle = FALSE, output = "latent") {
   point[free] <- pmin(pmax(lower_free + x * span_free, lower_free), upper_free)
-  scores <- if (bundle) alm_bundle_scores(emulator_obj, matrix(point, nrow = 1), M) else
-    emulator_obj$metric(x_cand = matrix(point, nrow = 1), method = 'ALM', m = M, score_only = TRUE)
+  scores <- if (bundle) alm_bundle_scores(emulator_obj, matrix(point, nrow = 1), M, output = output) else
+    emulator_obj$metric(x_cand = matrix(point, nrow = 1), method = 'ALM', m = M, score_only = TRUE, target = output)
   -alm_aggregate_scores(scores, aggregate, extra_param)
 }
 

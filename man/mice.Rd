@@ -131,6 +131,8 @@ element of the list is a matrix with \code{batch_size} rows, where each row repr
 }
 }
 \description{
+\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#updated}{\figure{lifecycle-updated.svg}{options: alt='[Updated]'}}}{\strong{[Updated]}}
+
 This function searches from a candidate set to locate the next design point(s) to be added to a (D)GP emulator
 or a bundle of (D)GP emulators using the Mutual Information for Computer Experiments (MICE), see the reference below.
 }
@@ -138,6 +140,9 @@ or a bundle of (D)GP emulators using the Mutual Information for Computer Experim
 See further examples and tutorials at \url{https://mingdeyu.github.io/dgpsi-R/dev/}.
 }
 \note{
+MICE always uses latent variances (with scale * nugget removed from the predictive variance) in both its numerator and denominator.
+For DGPs ending in a likelihood node, the criterion applies to the GP functions immediately before the likelihood.
+
 The first column of the matrix supplied to the first argument of \code{aggregate} must correspond to the first output dimension of the DGP emulator
 if \code{object} is an instance of the \code{dgp} class, and so on for subsequent columns and dimensions. If \code{object} is an instance of the \code{bundle} class,
 the first column must correspond to the first emulator in the bundle, and so on for subsequent columns and emulators.
