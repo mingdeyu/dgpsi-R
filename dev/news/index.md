@@ -2,15 +2,95 @@
 
 ## dgpsi 2.6.0-9000 (development version)
 
+- Added an `output` argument to
+  [`predict()`](http://mingdeyu.github.io/dgpsi-R/dev/reference/predict.md),
+  [`validate()`](http://mingdeyu.github.io/dgpsi-R/dev/reference/validate.md),
+  and
+  [`plot()`](http://mingdeyu.github.io/dgpsi-R/dev/reference/plot.md).
+  Setting `output = "latent"` excludes the nugget variance
+  (`scale * nugget`) of the final GP layer from the predictive variance.
+  The default is `output = "response"`.
+- Added support for specifying `output` separately for each emulator in
+  a linked (D)GP system by supplying a data frame with columns `id` and
+  `output` and one row per emulator.
+- The value of `output` is now stored as `output_type` in the `results`,
+  `loo`, and `oos` slots of the returned objects.
+- Moved the matrix of samples returned by
+  [`predict()`](http://mingdeyu.github.io/dgpsi-R/dev/reference/predict.md)
+  for GP emulators with `method = "sampling"` from `results` to
+  `results$output`.
+- Added an `output` argument to
+  [`alm()`](http://mingdeyu.github.io/dgpsi-R/dev/reference/alm.md) and
+  [`vigf()`](http://mingdeyu.github.io/dgpsi-R/dev/reference/vigf.md).
+  Both functions now use latent predictive variances by default. Set
+  `output = "response"` to include the nugget variance.
+- Fixed a bug in
+  [`plot()`](http://mingdeyu.github.io/dgpsi-R/dev/reference/plot.md)
+  affecting linked (D)GP emulators with a single global input connected
+  to more than one layer.
+- Updated
+  [`plot()`](http://mingdeyu.github.io/dgpsi-R/dev/reference/plot.md)
+  for DGP classifiers to display observations in equally spaced columns
+  ordered by the specified input dimension when `style = 1` and `dim` is
+  supplied.
+- Improved numerical stability of GP prediction and leave-one-out
+  validation under the Vecchia approximation, particularly when the
+  nugget is small.
+- Improved numerical stability of
+  [`vigf()`](http://mingdeyu.github.io/dgpsi-R/dev/reference/vigf.md)
+  for DGP emulators when aggregating predictions across imputations.
+- Fixed a bug in the calculation of leave-one-out predictive variances
+  for GP emulators with replicated observations.
+- Improved the inference of DGP emulators with heteroskedastic
+  likelihoods under the Vecchia approximation by accounting for the
+  nugget variance and increasing the number of conditioning neighbours
+  when sampling the mean GP.
+- Improved the computational efficiency of (D)GP training and
+  prediction, particularly for DGP emulators using the Matérn 2.5
+  kernel.
+- Improved the numerical stability of predictive variance calculations
+  for (D)GP and linked (D)GP emulators, with or without the Vecchia
+  approximation.
+- Improved the numerical stability and computational efficiency of
+  [`nllik()`](http://mingdeyu.github.io/dgpsi-R/dev/reference/nllik.md)
+  and fixed a bug affecting the calculation of predictive negative
+  log-likelihoods when testing inputs are unsorted.
+- Improved the numerical stability of likelihood evaluations for DGP
+  emulators with Negative Binomial, zero-inflated Poisson and
+  zero-inflated Negative Binomial likelihoods.
+- Fixed a bug affecting the training and updating of multi-output DGP
+  emulators with replicated observations.
+- Fixed a bug in
+  [`predict()`](http://mingdeyu.github.io/dgpsi-R/dev/reference/predict.md)
+  affecting predictive samples from DGP emulators in linked (D)GP
+  systems.
+- Fixed a bug in the selection of conditioning neighbours under the
+  Vecchia approximation when distances are tied.
+- Fixed a bug in
+  [`design()`](http://mingdeyu.github.io/dgpsi-R/dev/reference/design.md)
+  affecting the removal of previously selected candidate points for
+  bundles of emulators.
 - Renamed the `M_val` argument of
   [`design()`](http://mingdeyu.github.io/dgpsi-R/dev/reference/design.md)
-  to `validation_M`. Existing calls must use the new name.
+  to `validation_M`. The `M_val` argument is deprecated.
+- Removed the `workers` argument from
+  [`alm()`](http://mingdeyu.github.io/dgpsi-R/dev/reference/alm.md),
+  [`vigf()`](http://mingdeyu.github.io/dgpsi-R/dev/reference/vigf.md)
+  and
+  [`mice()`](http://mingdeyu.github.io/dgpsi-R/dev/reference/mice.md) to
+  avoid multiprocessing overhead and potential instability when
+  combining R and Python.
 - Updated
   [`alm()`](http://mingdeyu.github.io/dgpsi-R/dev/reference/alm.md) and
   [`vigf()`](http://mingdeyu.github.io/dgpsi-R/dev/reference/vigf.md) to
   default to screening `100` points per input dimension, followed by
   serial local refinement from up to `5` selected starts. Integer
   coordinates remain fixed during refinement.
+- Added an `n_screen` argument to
+  [`alm()`](http://mingdeyu.github.io/dgpsi-R/dev/reference/alm.md) and
+  [`vigf()`](http://mingdeyu.github.io/dgpsi-R/dev/reference/vigf.md) to
+  control the number of points generated for screening when
+  `x_cand = NULL`.
 - Added an `opt_control` argument to
   [`alm()`](http://mingdeyu.github.io/dgpsi-R/dev/reference/alm.md) and
   [`vigf()`](http://mingdeyu.github.io/dgpsi-R/dev/reference/vigf.md) to

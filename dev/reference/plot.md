@@ -1,5 +1,7 @@
 # Validation plots of a constructed GP, DGP, or linked (D)GP emulator
 
+**\[updated\]**
+
 This function draws validation plots of a GP, DGP, or linked (D)GP
 emulator.
 
@@ -22,6 +24,7 @@ plot(
   verb = TRUE,
   M = 50,
   force = FALSE,
+  output = "response",
   ...
 )
 
@@ -40,6 +43,7 @@ plot(
   M = 50,
   verb = TRUE,
   force = FALSE,
+  output = "response",
   ...
 )
 
@@ -58,6 +62,7 @@ plot(
   verb = TRUE,
   M = 50,
   force = FALSE,
+  output = "response",
   ...
 )
 ```
@@ -98,7 +103,11 @@ plot(
     referring to the dimension of the global input to the linked
     emulator system.
 
-  This argument is only used when `style = 1`. Defaults to `NULL`.
+  This argument is only used when `style = 1`. Defaults to `NULL`. For
+  categorical emulators, `dim` sorts observations by the specified input
+  dimension into equally spaced columns. Selected input values label the
+  x-axis; repeated values share one label centered beneath their
+  columns.
 
 - method:
 
@@ -173,6 +182,11 @@ plot(
   same as that of
   [`validate()`](http://mingdeyu.github.io/dgpsi-R/dev/reference/validate.md).
 
+- output:
+
+  **\[new\]** same as that of
+  [`validate()`](http://mingdeyu.github.io/dgpsi-R/dev/reference/validate.md).
+
 - ...:
 
   N/A.
@@ -207,8 +221,8 @@ See further examples and tutorials at
 - `plot()` will only use stored OOS validation if `x_test` and `y_test`
   are identical to those used by
   [`validate()`](http://mingdeyu.github.io/dgpsi-R/dev/reference/validate.md)
-  to produce the data contained in the object's `oos` slot, otherwise
-  `plot()` will re-evaluate OOS validation before plotting.
+  and the stored `output_type` matches `output`, otherwise `plot()` will
+  re-evaluate OOS validation before plotting.
 
 - The returned
   [patchwork::patchwork](https://patchwork.data-imaginist.com/reference/patchwork-package.html)

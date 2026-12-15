@@ -23,6 +23,7 @@ alm(
   int = FALSE,
   n_screen = 100 * ncol(object$data$X),
   opt_control = list(),
+  output = "latent",
   ...
 )
 
@@ -35,9 +36,10 @@ alm(
   M = 50,
   limits = NULL,
   int = FALSE,
-  aggregate = NULL,
   n_screen = 100 * ncol(object$data$X),
   opt_control = list(),
+  output = "latent",
+  aggregate = NULL,
   ...
 )
 
@@ -50,9 +52,10 @@ alm(
   M = 50,
   limits = NULL,
   int = FALSE,
-  aggregate = NULL,
   n_screen = 100 * ncol(object$data$X[[1L]]),
   opt_control = list(),
+  output = "latent",
+  aggregate = NULL,
   ...
 )
 ```
@@ -134,6 +137,14 @@ alm(
   (nonnegative projected-gradient tolerance, default `0`), and `step`
   (positive scalar numerical derivative step in normalized coordinates,
   default `NULL` for the solver's native step).
+
+- output:
+
+  **\[new\]** either `"latent"` (default), excluding the nugget variance
+  (scale \* nugget) from the predictive variance used by the criterion,
+  or `"response"`, including it. For DGPs, this applies only to the
+  final GP layer, or the GP functions immediately before a likelihood
+  node. A single value applies to all emulators in a bundle.
 
 - aggregate:
 

@@ -1,5 +1,7 @@
 # Locate the next design point for a (D)GP emulator or a bundle of (D)GP emulators using MICE
 
+**\[updated\]**
+
 This function searches from a candidate set to locate the next design
 point(s) to be added to a (D)GP emulator or a bundle of (D)GP emulators
 using the Mutual Information for Computer Experiments (MICE), see the
@@ -206,6 +208,11 @@ See further examples and tutorials at
 <https://mingdeyu.github.io/dgpsi-R/dev/>.
 
 ## Note
+
+MICE always uses latent variances (with scale \* nugget removed from the
+predictive variance) in both its numerator and denominator. For DGPs
+ending in a likelihood node, the criterion applies to the GP functions
+immediately before the likelihood.
 
 The first column of the matrix supplied to the first argument of
 `aggregate` must correspond to the first output dimension of the DGP

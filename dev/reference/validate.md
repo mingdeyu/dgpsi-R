@@ -1,5 +1,7 @@
 # Validate a constructed GP, DGP, or linked (D)GP emulator
 
+**\[updated\]**
+
 This function calculates Leave-One-Out (LOO) cross validation or
 Out-Of-Sample (OOS) validation statistics for a constructed GP, DGP, or
 linked (D)GP emulator.
@@ -7,7 +9,18 @@ linked (D)GP emulator.
 ## Usage
 
 ``` r
-validate(object, x_test, y_test, method, sample_size, verb, M, force, ...)
+validate(
+  object,
+  x_test,
+  y_test,
+  method,
+  sample_size,
+  verb,
+  M,
+  force,
+  output,
+  ...
+)
 
 # S3 method for class 'gp'
 validate(
@@ -19,6 +32,7 @@ validate(
   verb = TRUE,
   M = 50,
   force = FALSE,
+  output = "response",
   ...
 )
 
@@ -32,6 +46,7 @@ validate(
   verb = TRUE,
   M = 50,
   force = FALSE,
+  output = "response",
   ...
 )
 
@@ -45,6 +60,7 @@ validate(
   verb = TRUE,
   M = 50,
   force = FALSE,
+  output = "response",
   ...
 )
 ```
@@ -145,9 +161,21 @@ validate(
   `validate()` will only re-evaluate the emulators if the `x_test` and
   `y_test` are not identical to the values in the `oos` slot. If the
   existing `loo` or `oos` validation used a different `M` in a Vecchia
-  approximation or a different `method` to the one prescribed in this
-  call, the emulator will be re-evaluated. Set `force` to `TRUE` when
-  LOO or OOS re-evaluation is required. Defaults to `FALSE`.
+  approximation or a different `method` from those prescribed in this
+  call, or its stored `output_type` differs from `output` or is missing,
+  the emulator will be re-evaluated. Set `force` to `TRUE` when LOO or
+  OOS re-evaluation is required. Defaults to `FALSE`.
+
+- output:
+
+  **\[new\]** either `"response"` (default), including the nugget
+  variance (scale \* nugget) in the predictive variance, or `"latent"`,
+  excluding it. For DGPs, this applies only to the nugget variance of
+  the final GP layer. DGPs ending in a likelihood node support only
+  `"response"`. For linked (D)GP emulators, a single value applies to
+  every emulator. Alternatively, supply a data frame with columns `id`
+  and `output`, containing exactly one row per emulator. Rows are
+  matched by ID, in any order.
 
 - ...:
 
@@ -307,6 +335,9 @@ validate(
   Each element in `mean`, `median`, `std`, `lower`, `upper`, `rmse`, and
   `nrmse` corresponds to a (D)GP emulator in the final layer of the
   linked (D)GP emulator.
+
+  For all emulator classes, `loo$output_type` or `oos$output_type`
+  stores the value of `output` used for validation.
 
 ## Details
 

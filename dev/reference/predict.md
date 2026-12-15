@@ -1,5 +1,7 @@
 # Prediction from GP, DGP, or linked (D)GP emulators
 
+**\[updated\]**
+
 This function implements prediction from GP, DGP, or linked (D)GP
 emulators.
 
@@ -14,6 +16,7 @@ predict(
   full_layer = FALSE,
   sample_size = 50,
   M = 50,
+  output = "response",
   ...
 )
 
@@ -25,11 +28,20 @@ predict(
   full_layer = FALSE,
   sample_size = 50,
   M = 50,
+  output = "response",
   ...
 )
 
 # S3 method for class 'gp'
-predict(object, x, method = "mean_var", sample_size = 50, M = 50, ...)
+predict(
+  object,
+  x,
+  method = "mean_var",
+  sample_size = 50,
+  M = 50,
+  output = "response",
+  ...
+)
 ```
 
 ## Arguments
@@ -81,6 +93,17 @@ predict(object, x, method = "mean_var", sample_size = 50, M = 50, ...)
   emulator prediction. Defaults to `50`. This argument is only used if
   the emulator `object` was constructed under the Vecchia approximation.
 
+- output:
+
+  **\[new\]** either `"response"` (default), including the nugget
+  variance (scale \* nugget) in the predictive variance, or `"latent"`,
+  excluding it. For DGPs, this applies only to the nugget variance of
+  the final GP layer. DGPs ending in a likelihood node support only
+  `"response"`. For linked (D)GP emulators, a single value applies to
+  every emulator. Alternatively, supply a data frame with columns `id`
+  and `output`, containing exactly one row per emulator. Rows are
+  matched by ID, in any order.
+
 - ...:
 
   N/A.
@@ -96,10 +119,10 @@ predict(object, x, method = "mean_var", sample_size = 50, M = 50, ...)
       corresponding to testing positions (i.e., rows of `x`).
 
   2.  if `method = "sampling"`: an updated `object` is returned with an
-      additional slot called `results` that contains a matrix whose rows
-      correspond to testing positions and columns correspond to
-      `sample_size` number of samples drawn from the predictive
-      distribution of GP.
+      additional slot called `results` that contains a matrix named
+      `output` whose rows correspond to testing positions and columns
+      correspond to `sample_size` number of samples drawn from the
+      predictive distribution of GP.
 
 - **\[updated\]** If `object` is an instance of the `dgp` class:
 
@@ -213,6 +236,8 @@ The `results` slot will also include:
   for the Vecchia approximation, if used, in the emulator prediction.
 
 - the value of `sample_size` if `method = "sampling"`.
+
+- **\[new\]** the value of `output`, stored as `output_type`.
 
 ## Details
 

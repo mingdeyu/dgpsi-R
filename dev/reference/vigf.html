@@ -74,6 +74,7 @@ or a bundle of (D)GP emulators using the Variance of Improvement for Global Fit 
 <span>  int <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  n_screen <span class="op">=</span> <span class="fl">100</span> <span class="op">*</span> <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">ncol</a></span><span class="op">(</span><span class="va">object</span><span class="op">$</span><span class="va">data</span><span class="op">$</span><span class="va">X</span><span class="op">)</span>,</span>
 <span>  opt_control <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="op">)</span>,</span>
+<span>  output <span class="op">=</span> <span class="st">"latent"</span>,</span>
 <span>  <span class="va">...</span></span>
 <span><span class="op">)</span></span>
 <span></span>
@@ -86,9 +87,10 @@ or a bundle of (D)GP emulators using the Variance of Improvement for Global Fit 
 <span>  M <span class="op">=</span> <span class="fl">50</span>,</span>
 <span>  limits <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  int <span class="op">=</span> <span class="cn">FALSE</span>,</span>
-<span>  aggregate <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  n_screen <span class="op">=</span> <span class="fl">100</span> <span class="op">*</span> <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">ncol</a></span><span class="op">(</span><span class="va">object</span><span class="op">$</span><span class="va">data</span><span class="op">$</span><span class="va">X</span><span class="op">)</span>,</span>
 <span>  opt_control <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="op">)</span>,</span>
+<span>  output <span class="op">=</span> <span class="st">"latent"</span>,</span>
+<span>  aggregate <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  <span class="va">...</span></span>
 <span><span class="op">)</span></span>
 <span></span>
@@ -101,9 +103,10 @@ or a bundle of (D)GP emulators using the Variance of Improvement for Global Fit 
 <span>  M <span class="op">=</span> <span class="fl">50</span>,</span>
 <span>  limits <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  int <span class="op">=</span> <span class="cn">FALSE</span>,</span>
-<span>  aggregate <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  n_screen <span class="op">=</span> <span class="fl">100</span> <span class="op">*</span> <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">ncol</a></span><span class="op">(</span><span class="va">object</span><span class="op">$</span><span class="va">data</span><span class="op">$</span><span class="va">X</span><span class="op">[[</span><span class="fl">1L</span><span class="op">]</span><span class="op">]</span><span class="op">)</span>,</span>
 <span>  opt_control <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="op">)</span>,</span>
+<span>  output <span class="op">=</span> <span class="st">"latent"</span>,</span>
+<span>  aggregate <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  <span class="va">...</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
@@ -171,6 +174,13 @@ Supported entries are <code>maxit</code> (default <code>100</code>), <code>ftol<
 function tolerance, default <code>1e7 * .Machine$double.eps</code>), <code>gtol</code> (nonnegative
 projected-gradient tolerance, default <code>0</code>), and <code>step</code> (positive scalar numerical
 derivative step in normalized coordinates, default <code>NULL</code> for the solver's native step).</p></dd>
+
+
+<dt id="arg-output">output<a class="anchor" aria-label="anchor" href="#arg-output"></a></dt>
+<dd><p><a href="https://lifecycle.r-lib.org/articles/stages.html#new" class="external-link"><img src="figures/lifecycle-new.svg" alt="[New]"></a> either <code>"latent"</code> (default), excluding the nugget variance (scale * nugget) from the
+predictive variance used by the criterion, or <code>"response"</code>, including it. For DGPs, this applies only
+to the final GP layer, or the GP functions immediately before a likelihood node.
+A single value applies to all emulators in a bundle.</p></dd>
 
 
 <dt id="arg-aggregate">aggregate<a class="anchor" aria-label="anchor" href="#arg-aggregate"></a></dt>

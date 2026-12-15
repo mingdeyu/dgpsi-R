@@ -166,13 +166,15 @@ Linked (D)GP emulators.
 - [`predict(`*`<dgp>`*`)`](http://mingdeyu.github.io/dgpsi-R/dev/reference/predict.md)
   [`predict(`*`<lgp>`*`)`](http://mingdeyu.github.io/dgpsi-R/dev/reference/predict.md)
   [`predict(`*`<gp>`*`)`](http://mingdeyu.github.io/dgpsi-R/dev/reference/predict.md)
-  : Prediction from GP, DGP, or linked (D)GP emulators
+  **\[updated\]** : Prediction from GP, DGP, or linked (D)GP emulators
 - [`validate()`](http://mingdeyu.github.io/dgpsi-R/dev/reference/validate.md)
-  : Validate a constructed GP, DGP, or linked (D)GP emulator
+  **\[updated\]** : Validate a constructed GP, DGP, or linked (D)GP
+  emulator
 - [`plot(`*`<dgp>`*`)`](http://mingdeyu.github.io/dgpsi-R/dev/reference/plot.md)
   [`plot(`*`<lgp>`*`)`](http://mingdeyu.github.io/dgpsi-R/dev/reference/plot.md)
   [`plot(`*`<gp>`*`)`](http://mingdeyu.github.io/dgpsi-R/dev/reference/plot.md)
-  : Validation plots of a constructed GP, DGP, or linked (D)GP emulator
+  **\[updated\]** : Validation plots of a constructed GP, DGP, or linked
+  (D)GP emulator
 - [`summary(`*`<gp>`*`)`](http://mingdeyu.github.io/dgpsi-R/dev/reference/summary.md)
   [`summary(`*`<dgp>`*`)`](http://mingdeyu.github.io/dgpsi-R/dev/reference/summary.md)
   [`summary(`*`<lgp>`*`)`](http://mingdeyu.github.io/dgpsi-R/dev/reference/summary.md)
@@ -191,9 +193,9 @@ emulators.
 - [`alm()`](http://mingdeyu.github.io/dgpsi-R/dev/reference/alm.md)
   **\[updated\]** : Locate the next design point(s) for a (D)GP emulator
   or a bundle of (D)GP emulators using Active Learning MacKay (ALM)
-- [`mice()`](http://mingdeyu.github.io/dgpsi-R/dev/reference/mice.md) :
-  Locate the next design point for a (D)GP emulator or a bundle of (D)GP
-  emulators using MICE
+- [`mice()`](http://mingdeyu.github.io/dgpsi-R/dev/reference/mice.md)
+  **\[updated\]** : Locate the next design point for a (D)GP emulator or
+  a bundle of (D)GP emulators using MICE
 - [`vigf()`](http://mingdeyu.github.io/dgpsi-R/dev/reference/vigf.md)
   **\[updated\]** : Locate the next design point for a (D)GP emulator or
   a bundle of (D)GP emulators using VIGF
