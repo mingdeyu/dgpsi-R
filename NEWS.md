@@ -23,7 +23,6 @@
 - Updated `alm()` and `vigf()` to default to screening `100` points per input dimension, followed by serial local refinement from up to `5` selected starts. Integer coordinates remain fixed during refinement.
 - Added an `n_screen` argument to `alm()` and `vigf()` to control the number of points generated for screening when `x_cand = NULL`.
 - Added an `opt_control` argument to `alm()` and `vigf()` to configure the optimizer for the local refinement.
-- Removed the `workers` argument from `alm()` and `vigf()` to avoid multiprocessing overhead and potential instability when combining R and Python.
 - Resolved Python environment import failure relating to `libcblas.so.3` on Intel CPUs when using MKL BLAS.
 - Fixed Python import errors on Linux caused by `libstdc++.so.6` by prompting users during `init_py()` to update `R_LD_LIBRARY_PATH` (automatically or manually) to prioritize the Python environment's `lib`.
 - Fixed CRAN check error caused by missing vignette images.
