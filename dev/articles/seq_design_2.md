@@ -88,7 +88,7 @@ m1 <- dgp(X, Y[,1])
     ## Auto-generating a 2-layered DGP structure ... done
     ## Initializing the DGP emulator ... done
     ## Training the DGP emulator: 
-    ## Iteration 500: Layer 2: 100%|██████████| 500/500 [00:00<00:00, 679.50it/s]
+    ## Iteration 500: Layer 2: 100%|██████████| 500/500 [00:00<00:00, 726.00it/s]
     ## Imputing ... done
 
 ``` r
@@ -99,7 +99,7 @@ m2 <- dgp(X, Y[,2])
     ## Auto-generating a 2-layered DGP structure ... done
     ## Initializing the DGP emulator ... done
     ## Training the DGP emulator: 
-    ## Iteration 500: Layer 2: 100%|██████████| 500/500 [00:00<00:00, 557.33it/s]
+    ## Iteration 500: Layer 2: 100%|██████████| 500/500 [00:00<00:00, 615.05it/s]
     ## Imputing ... done
 
 ``` r
@@ -110,7 +110,7 @@ m3 <- dgp(X, Y[,3])
     ## Auto-generating a 2-layered DGP structure ... done
     ## Initializing the DGP emulator ... done
     ## Training the DGP emulator: 
-    ## Iteration 500: Layer 2: 100%|██████████| 500/500 [00:00<00:00, 550.72it/s]
+    ## Iteration 500: Layer 2: 100%|██████████| 500/500 [00:00<00:00, 749.80it/s]
     ## Imputing ... done
 
 We then build a bundle of the three DGP emulators using
@@ -204,7 +204,7 @@ m <- design(m, N = 5, limits = lim, f = f, x_test = validate_x, y_test = validat
     ##  * Next design point (Emulator3): None (target reached)
     ##  - Updating and re-fitting ... done
     ##  - Validating ... done
-    ##  *  RMSE: 0.246759, RMSE: 0.262971, RMSE: 0.008662
+    ##  *  RMSE: 0.246759, RMSE: 0.262972, RMSE: 0.008662
     ## Targets not reached for all emulators at the end of the sequential design.
 
 It can be seen that, at the first step, the DGP emulator for the third
@@ -231,45 +231,45 @@ m <- design(m, N = 20, limits = lim, f = f, x_test = validate_x, y_test = valida
     ## Iteration 1:
     ##  - Locating ... done
     ##  * Next design point (Emulator1): 0.462069
-    ##  * Next design point (Emulator2): 0.819591
+    ##  * Next design point (Emulator2): 0.810190
     ##  * Next design point (Emulator3): None (target reached)
     ##  - Updating and re-fitting ... done
     ##  - Validating ... done
-    ##  *  RMSE: 0.244006, RMSE: 0.134742, RMSE: 0.008662
+    ##  *  RMSE: 0.244007, RMSE: 0.102344, RMSE: 0.008662
     ##
     ##  ...
     ##
-    ## Iteration 6:
+    ## Iteration 7:
     ##  - Locating ... done
-    ##  * Next design point (Emulator1): 0.184079
-    ##  * Next design point (Emulator2): 0.547726
+    ##  * Next design point (Emulator1): 0.319428
+    ##  * Next design point (Emulator2): 0.858231
     ##  * Next design point (Emulator3): None (target reached)
     ##  - Updating and re-fitting ... done
     ##  - Validating ... done
-    ##  *  RMSE: 0.112474, RMSE: 0.003734, RMSE: 0.008662
-    ## Iteration 7:
+    ##  *  RMSE: 0.106901, RMSE: 0.008018, RMSE: 0.008662
+    ## Iteration 8:
     ##  - Locating ... done
-    ##  * Next design point (Emulator1): 0.319439
+    ##  * Next design point (Emulator1): 0.807421
     ##  * Next design point (Emulator2): None (target reached)
     ##  * Next design point (Emulator3): None (target reached)
     ##  - Updating and re-fitting ... done
     ##  - Validating ... done
-    ##  *  RMSE: 0.109152, RMSE: 0.003734, RMSE: 0.008662
+    ##  *  RMSE: 0.104422, RMSE: 0.008018, RMSE: 0.008662
     ##  
     ##  ...
     ## 
-    ## Iteration 17:
+    ## Iteration 16:
     ##  - Locating ... done
-    ##  * Next design point (Emulator1): 0.906183
+    ##  * Next design point (Emulator1): 0.010838
     ##  * Next design point (Emulator2): None (target reached)
     ##  * Next design point (Emulator3): None (target reached)
     ##  - Updating and re-fitting ... done
     ##  - Validating ... done
-    ##  *  RMSE: 0.004587, RMSE: 0.003734, RMSE: 0.008662
-    ## Target reached! Sequential design stopped at step 17.
+    ##  *  RMSE: 0.007647, RMSE: 0.008018, RMSE: 0.008662
+    ## Target reached! Sequential design stopped at step 16.
 
-The first and the second emulators reached the target after iteration 17
-and 6 of the second wave, respectively.
+The first and the second emulators reached the target after iteration 16
+and 8 of the second wave, respectively.
 
 The sequential design points of the three emulators can be plotted with
 [`draw()`](http://mingdeyu.github.io/dgpsi-R/dev/reference/draw.md):

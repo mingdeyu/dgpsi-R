@@ -89,7 +89,7 @@ m <- dgp(X, Y)
     ## Auto-generating a 2-layered DGP structure ... done
     ## Initializing the DGP emulator ... done
     ## Training the DGP emulator: 
-    ## Iteration 500: Layer 2: 100%|██████████| 500/500 [00:01<00:00, 415.05it/s]
+    ## Iteration 500: Layer 2: 100%|██████████| 500/500 [00:01<00:00, 461.00it/s]
     ## Imputing ... done
 
 We then specify the boundaries of the input parameter space for `f` so
@@ -139,21 +139,21 @@ m <- design(m, N = 20, limits = lim, f = f, x_test = validate_x, y_test = valida
     ## 
     ## Iteration 13:
     ##  - Locating ... done
-    ##  * Next design point: 0.990154 0.370101
+    ##  * Next design point: 0.313154 0.146339
     ##  - Updating and re-fitting ... done
     ##  - Pruning 1 node(s) in layer 1 ... done
     ##  - Re-fitting ... done
     ##  - Validating ... done
-    ##  * RMSE: 0.053735
+    ##  * RMSE: 0.040555
     ## 
     ## ...
     ## 
     ## Iteration 20:
     ##  - Locating ... done
-    ##  * Next design point: 0.060938 0.278514
+    ##  * Next design point: 0.036383 0.351195
     ##  - Updating and re-fitting ... done
     ##  - Validating ... done
-    ##  * RMSE: 0.033019
+    ##  * RMSE: 0.059020
 
 After the first wave we see that 1 GP node is removed from the first
 layer by automatic pruning of the DGP which leaves only one node in both
@@ -169,22 +169,22 @@ m <- design(m, N = 10, limits = lim, f = f, x_test = validate_x, y_test = valida
 ```
 
     ## Initializing ... done
-    ##  * RMSE: 0.033019
+    ##  * RMSE: 0.059020
     ## Iteration 1:
     ##  - Locating ... done
-    ##  * Next design point: 0.185206 0.000000
+    ##  * Next design point: 0.502657 1.000000
     ##  - Updating and re-fitting ... done
     ##  - Validating ... done
-    ##  * RMSE: 0.015040
+    ##  * RMSE: 0.030047
     ##   
     ##  ...
     ##  
     ## Iteration 10:
     ##  - Locating ... done
-    ##  * Next design point: 0.825805 0.326751
+    ##  * Next design point: 0.103219 0.218097
     ##  - Updating and re-fitting ... done
     ##  - Validating ... done
-    ##  * RMSE: 0.016298
+    ##  * RMSE: 0.010786
 
 Finally, we resume the second wave with 10 additional iterations:
 
@@ -196,19 +196,19 @@ m <- design(m, N = 10, limits = lim, f = f, x_test = validate_x, y_test = valida
 
     ## Iteration 11:
     ##  - Locating ... done
-    ##  * Next design point: 0.000000 0.271851
+    ##  * Next design point: 0.505872 0.750819
     ##  - Updating and re-fitting ... done
     ##  - Validating ... done
-    ##  * RMSE: 0.006388
+    ##  * RMSE: 0.006266
     ##  
     ##  ...
     ##  
     ## Iteration 20:
     ##  - Locating ... done
-    ##  * Next design point: 0.094857 0.189530
+    ##  * Next design point: 0.887036 0.000000
     ##  - Updating and re-fitting ... done
     ##  - Validating ... done
-    ##  * RMSE: 0.004390
+    ##  * RMSE: 0.003314
 
 Resuming rather than adding an additional wave can be a useful feature,
 particularly for plotting using

@@ -110,7 +110,7 @@ m2 <- dgp(X2, Y2, depth = 2, name = "matern2.5")
     ## Auto-generating a 2-layered DGP structure ... done
     ## Initializing the DGP emulator ... done
     ## Training the DGP emulator:
-    ## Iteration 500: Layer 2: 100%|██████████| 500/500 [00:01<00:00, 410.84it/s]
+    ## Iteration 500: Layer 2: 100%|██████████| 500/500 [00:01<00:00, 462.79it/s]
     ## Imputing ... done
 
 and set its ID to `gp2` using the

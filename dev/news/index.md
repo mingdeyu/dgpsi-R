@@ -95,11 +95,6 @@
   [`alm()`](http://mingdeyu.github.io/dgpsi-R/dev/reference/alm.md) and
   [`vigf()`](http://mingdeyu.github.io/dgpsi-R/dev/reference/vigf.md) to
   configure the optimizer for the local refinement.
-- Removed the `workers` argument from
-  [`alm()`](http://mingdeyu.github.io/dgpsi-R/dev/reference/alm.md) and
-  [`vigf()`](http://mingdeyu.github.io/dgpsi-R/dev/reference/vigf.md) to
-  avoid multiprocessing overhead and potential instability when
-  combining R and Python.
 - Resolved Python environment import failure relating to `libcblas.so.3`
   on Intel CPUs when using MKL BLAS.
 - Fixed Python import errors on Linux caused by `libstdc++.so.6` by

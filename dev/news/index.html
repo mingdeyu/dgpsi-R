@@ -74,7 +74,6 @@
 <li>Updated <code><a href="../reference/alm.html">alm()</a></code> and <code><a href="../reference/vigf.html">vigf()</a></code> to default to screening <code>100</code> points per input dimension, followed by serial local refinement from up to <code>5</code> selected starts. Integer coordinates remain fixed during refinement.</li>
 <li>Added an <code>n_screen</code> argument to <code><a href="../reference/alm.html">alm()</a></code> and <code><a href="../reference/vigf.html">vigf()</a></code> to control the number of points generated for screening when <code>x_cand = NULL</code>.</li>
 <li>Added an <code>opt_control</code> argument to <code><a href="../reference/alm.html">alm()</a></code> and <code><a href="../reference/vigf.html">vigf()</a></code> to configure the optimizer for the local refinement.</li>
-<li>Removed the <code>workers</code> argument from <code><a href="../reference/alm.html">alm()</a></code> and <code><a href="../reference/vigf.html">vigf()</a></code> to avoid multiprocessing overhead and potential instability when combining R and Python.</li>
 <li>Resolved Python environment import failure relating to <code>libcblas.so.3</code> on Intel CPUs when using MKL BLAS.</li>
 <li>Fixed Python import errors on Linux caused by <code>libstdc++.so.6</code> by prompting users during <code><a href="../reference/init_py.html">init_py()</a></code> to update <code>R_LD_LIBRARY_PATH</code> (automatically or manually) to prioritize the Python environment’s <code>lib</code>.</li>
 <li>Fixed CRAN check error caused by missing vignette images.</li>
